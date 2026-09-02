@@ -1,0 +1,139 @@
+import React, {useEffect, useRef, useState} from 'react';
+import {
+  Animated,
+  Easing,
+  LayoutChangeEvent,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  View,
+  ViewStyle,
+} from 'react-native';
+import {AppText} from '../common/AppText';
+import {palette, radius, fontFamily, keyframes} from '../../theme';
+
+interface ScannerViewportProps {
+  scanning: boolean;
+  onPress: () => void;
+  scanningLabel: string;
+  idleLabel: string;
+  size?: 'lg' | 'sm';
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+}
+
+export const ScannerViewport: React.FC<ScannerViewportProps> = ({
+  scanning,
+  onPress,
+  scanningLabel,
+  idleLabel,
+  size = 'lg',
+  style,
+  testID,
+}) => {
+  const laser = useRef(new Animated.Value(0)).current;
+  const [vpHeight, setVpHeight] = useState(size === 'sm' ? 150 : 320);
+
+  useEffect(() => {
+    if (!scanning) {
+      laser.stopAnimation();
+      return;
+    }
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(laser, {
+          toValue: 1,
+          duration: keyframes.laser / 2,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.timing(laser, {
+          toValue: 0,
+          duration: keyframes.laser / 2,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [scanning, laser]);
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const h = e.nativeEvent.layout.height;
+    if (h > 0 && Math.abs(h - vpHeight) > 1) {
+      setVpHeight(h);
+    }
+  };
+
+  const bracket = size === 'lg' ? 44 : 32;
+  const inset = size === 'lg' ? 22 : 14;
+  const bw = size === 'lg' ? 5 : 4;
+
+  const translateY = laser.interpolate({
+    inputRange: [0, 1],
+    outputRange: [inset + 6, Math.max(inset + 12, vpHeight - inset - 12)],
+  });
+
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={scanning ? scanningLabel : idleLabel}
+      onPress={onPress}
+      onLayout={onLayout}
+      style={[styles.root, size === 'sm' && styles.sm, style]}>
+      {/* corner brackets */}
+      <View style={[styles.corner, {top: inset, left: inset, width: bracket, height: bracket, borderTopWidth: bw, borderLeftWidth: bw, borderTopLeftRadius: 16}]} />
+      <View style={[styles.corner, {top: inset, right: inset, width: bracket, height: bracket, borderTopWidth: bw, borderRightWidth: bw, borderTopRightRadius: 16}]} />
+      <View style={[styles.corner, {bottom: inset, left: inset, width: bracket, height: bracket, borderBottomWidth: bw, borderLeftWidth: bw, borderBottomLeftRadius: 16}]} />
+      <View style={[styles.corner, {bottom: inset, right: inset, width: bracket, height: bracket, borderBottomWidth: bw, borderRightWidth: bw, borderBottomRightRadius: 16}]} />
+
+      {scanning ? (
+        <>
+          <Animated.View style={[styles.laser, {transform: [{translateY}]}]} />
+          <AppText size={size === 'lg' ? 15 : 13} color={palette.accent} style={styles.scanningText}>
+            {scanningLabel}
+          </AppText>
+        </>
+      ) : (
+        <View style={styles.idle}>
+          <AppText size={size === 'lg' ? 44 : 32} color={palette.slate500}>
+            ▢
+          </AppText>
+          <AppText size={size === 'lg' ? 13 : 12} color={palette.slate500} style={styles.idleText}>
+            {idleLabel}
+          </AppText>
+        </View>
+      )}
+    </Pressable>
+  );
+};
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    minHeight: 0,
+    borderRadius: radius.xl4,
+    backgroundColor: palette.viewport,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sm: {flex: 0, height: 150, borderRadius: radius.xl2},
+  corner: {position: 'absolute', borderColor: palette.green700},
+  laser: {
+    position: 'absolute',
+    left: '10%',
+    right: '10%',
+    height: 3,
+    backgroundColor: palette.accent,
+    shadowColor: palette.accent,
+    shadowOpacity: 0.9,
+    shadowRadius: 14,
+    shadowOffset: {width: 0, height: 0},
+  },
+  scanningText: {fontFamily: fontFamily.mono, fontWeight: '800', letterSpacing: 1},
+  idle: {alignItems: 'center'},
+  idleText: {marginTop: 6},
+});

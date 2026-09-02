@@ -1,0 +1,67 @@
+import {useCallback, useEffect} from 'react';
+import {useStore} from 'react-redux';
+import {useAppDispatch, useAppSelector} from '../store/hooks';
+import type {RootState} from '../store';
+import {scannerActions} from '../store/slices/scannerSlice';
+import {pickActions} from '../store/slices/pickSlice';
+import {simActions} from '../store/slices/simSlice';
+import {useDeviceStatus} from './useDeviceStatus';
+import {scanRunner, routeToScanKind} from '../services/scan/scanRunner';
+import {navigate, resetToMainTabs, navigationRef} from '../navigation/navigationRef';
+import type {ScanKind, ScanMode} from '../types';
+
+export function useSimulator() {
+  const dispatch = useAppDispatch();
+  const store = useStore<RootState>();
+  const panelOpen = useAppSelector(s => s.sim.panelOpen);
+  const scanMode = useAppSelector(s => s.scanner.scanMode);
+  const deviceStatus = useDeviceStatus();
+
+  useEffect(() => {
+    scanRunner.bind({
+      dispatch,
+      getState: store.getState,
+      navigate: name => navigate(name),
+    });
+  }, [dispatch, store]);
+
+  const currentScanKind = useCallback(
+    () => routeToScanKind(navigationRef.getCurrentRoute()?.name),
+    [],
+  );
+
+  const simScan = useCallback(
+    (kind: ScanKind) => scanRunner.run(kind, currentScanKind()),
+    [currentScanKind],
+  );
+
+  const setScanMode = useCallback(
+    (mode: ScanMode) => dispatch(scannerActions.setScanMode(mode)),
+    [dispatch],
+  );
+
+  const jumpHome = useCallback(() => resetToMainTabs(), []);
+  const jumpBag = useCallback(() => navigate('BagScan'), []);
+  const jumpPick = useCallback(() => {
+    dispatch(pickActions.resetRun());
+    navigate('ActivePick');
+  }, [dispatch]);
+  const jumpRack = useCallback(() => navigate('RackScan'), []);
+
+  const togglePanel = useCallback(() => dispatch(simActions.togglePanel()), [dispatch]);
+  const closePanel = useCallback(() => dispatch(simActions.setPanelOpen(false)), [dispatch]);
+
+  return {
+    panelOpen,
+    scanMode,
+    togglePanel,
+    closePanel,
+    simScan,
+    setScanMode,
+    jumpHome,
+    jumpBag,
+    jumpPick,
+    jumpRack,
+    ...deviceStatus,
+  };
+}

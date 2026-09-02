@@ -1,0 +1,54 @@
+import React from 'react';
+import {Modal, StyleSheet, View} from 'react-native';
+import {AppText} from '../common/AppText';
+import {PrimaryButton} from '../buttons/PrimaryButton';
+import {useAppSelector} from '../../store/hooks';
+import {useAuth} from '../../hooks/useAuth';
+import {palette, radius} from '../../theme';
+
+export const SessionExpiredModal: React.FC = () => {
+  const visible = useAppSelector(s => s.device.sessionExpired);
+  const {forceSignOut} = useAuth();
+
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={forceSignOut}>
+      <View style={styles.scrim}>
+        <View style={styles.card}>
+          <AppText size={44}>⏱</AppText>
+          <AppText size={20} weight="800" style={styles.title}>
+            Session expired
+          </AppText>
+          <AppText size={14} color={palette.inkSecondary} align="center" style={styles.body}>
+            Your session timed out for security. Sign in again to continue — your progress is saved.
+          </AppText>
+          <PrimaryButton
+            label="SIGN IN AGAIN"
+            onPress={forceSignOut}
+            style={styles.cta}
+            testID="session-signin"
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+};
+
+const styles = StyleSheet.create({
+  scrim: {
+    flex: 1,
+    backgroundColor: 'rgba(11,15,25,0.72)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 28,
+  },
+  card: {
+    backgroundColor: palette.card,
+    borderRadius: radius.xl4,
+    padding: 28,
+    alignItems: 'center',
+    alignSelf: 'stretch',
+  },
+  title: {marginTop: 8},
+  body: {marginTop: 6},
+  cta: {marginTop: 20, alignSelf: 'stretch', height: 52},
+});
