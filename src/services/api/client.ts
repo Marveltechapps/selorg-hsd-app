@@ -44,11 +44,17 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<T> {
     if (!res.ok) {
       throw normaliseError(
         res.status,
-        data?.code ?? 'http_error',
-        data?.message ?? `Request failed (${res.status})`,
+        data?.error?.appCode ?? data?.code ?? 'http_error',
+        data?.message ?? data?.error?.message ?? `Request failed (${res.status})`,
       );
     }
-    return data as T;
+
+    // Unwrap standard { success: true, data: ... } envelope
+    const payload =
+      data && typeof data === 'object' && data.success === true && 'data' in data
+        ? data.data
+        : data;
+    return payload as T;
   } catch (err) {
     if ((err as ApiError).status != null) {
       throw err;

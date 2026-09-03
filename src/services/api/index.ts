@@ -7,3 +7,7 @@ export {rackApi} from './rackApi';
 export {photoApi} from './photoApi';
 export {taskApi} from './taskApi';
 export {deviceApi} from './deviceApi';
+export {userApi} from './userApi';
+export {dashboardApi} from './dashboardApi';
+export type {DashboardData, DashboardStatistics, DashboardShift} from './dashboardApi';
+export type {UserProfile, UserEmployment, UserContract, LinkedPickerProfile} from './userApi';
