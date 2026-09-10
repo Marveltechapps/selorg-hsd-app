@@ -1,6 +1,7 @@
 import {config} from '../../config/config';
 import {apiClient} from './client';
 import {delay, mockItems} from '../../mock';
+import {mapPickItem} from './mappers';
 import type {PickItem} from '../../types';
 
 export const itemApi = {
@@ -9,19 +10,29 @@ export const itemApi = {
       await delay();
       return mockItems;
     }
-    return apiClient.get(`/items/order/${orderId}`);
+    const rows = await apiClient.get<Record<string, unknown>[] | {items?: Record<string, unknown>[]}>(
+      `/items/order/${orderId}`,
+    );
+    const list = Array.isArray(rows) ? rows : rows?.items ?? [];
+    return list.map(mapPickItem);
   },
 
-  async scan(params: {
-    barcodeData: string;
-    orderId?: string;
-    deviceId?: string;
-  }): Promise<{accepted: true}> {
+  async scan(
+    params: {
+      barcodeData: string;
+      orderId?: string;
+      deviceId?: string;
+      barcodeType?: string;
+    },
+    opts?: {idempotencyKey?: string},
+  ): Promise<{accepted?: true; verdict?: string; message?: string}> {
     if (config.USE_MOCK) {
       await delay(120);
-      return {accepted: true};
+      return {accepted: true, verdict: 'success'};
     }
-    return apiClient.post('/scanned-items', params);
+    return apiClient.post('/scanned-items', params, {
+      headers: opts?.idempotencyKey ? {'Idempotency-Key': opts.idempotencyKey} : undefined,
+    });
   },
 
   async markNotFound(

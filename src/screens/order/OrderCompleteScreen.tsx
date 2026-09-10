@@ -6,9 +6,17 @@ import {StatsCard} from '../../components/cards';
 import {PopIn} from '../../components/feedback';
 import {usePickSession} from '../../hooks';
 import {useAppSelector} from '../../store/hooks';
-import {mockCompleteStats} from '../../mock';
 import {resetToMainTabs} from '../../navigation/navigationRef';
 import {palette} from '../../theme';
+
+function formatPickTime(seconds?: number): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds <= 0) {
+    return '—';
+  }
+  const m = Math.floor(seconds / 60);
+  const s = Math.round(seconds % 60);
+  return `${m}m ${String(s).padStart(2, '0')}s`;
+}
 
 export const OrderCompleteScreen: React.FC = () => {
   const order = useAppSelector(s => s.pick.order);
@@ -18,6 +26,8 @@ export const OrderCompleteScreen: React.FC = () => {
     readyForNext();
     resetToMainTabs();
   };
+
+  const rackLabel = order.rack.slot || order.rack.code || '—';
 
   return (
     <Screen>
@@ -36,9 +46,9 @@ export const OrderCompleteScreen: React.FC = () => {
         <StatsCard
           style={styles.stats}
           stats={[
-            {value: mockCompleteStats.pickTime, label: 'PICK TIME', color: palette.green700},
-            {value: mockCompleteStats.rack, label: 'RACK'},
-            {value: mockCompleteStats.vsTarget, label: 'VS TARGET', color: palette.accent},
+            {value: formatPickTime(order.pickTimeSeconds), label: 'PICK TIME', color: palette.green700},
+            {value: rackLabel, label: 'RACK'},
+            {value: String(order.units || 0), label: 'UNITS', color: palette.accent},
           ]}
         />
         <PrimaryButton

@@ -10,6 +10,7 @@ import {
   PhotoScreen,
   RackScanScreen,
   OrderCompleteScreen,
+  ProfileEditScreen,
 } from '../screens';
 import type {MainStackParamList} from '../types';
 
@@ -26,5 +27,6 @@ export const MainNavigator: React.FC = () => (
     <Stack.Screen name="Photo" component={PhotoScreen} />
     <Stack.Screen name="RackScan" component={RackScanScreen} />
     <Stack.Screen name="OrderComplete" component={OrderCompleteScreen} />
+    <Stack.Screen name="ProfileEdit" component={ProfileEditScreen} />
   </Stack.Navigator>
 );

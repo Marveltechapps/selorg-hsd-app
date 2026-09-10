@@ -18,11 +18,16 @@ export const OrderOverviewScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const order = useAppSelector(s => s.pick.order);
   const items = useAppSelector(selectOverviewItems);
+  const error = useAppSelector(s => s.pick.error);
   const {startPicking} = usePickSession();
 
   const onStart = async () => {
-    await startPicking();
-    navigation.navigate('ActivePick');
+    try {
+      await startPicking();
+      navigation.navigate('ActivePick');
+    } catch {
+      // Error is shown below
+    }
   };
 
   return (
@@ -54,6 +59,11 @@ export const OrderOverviewScreen: React.FC = () => {
         )}
       />
       <View style={styles.footer}>
+        {error ? (
+          <AppText size={12} color={palette.danger} align="center">
+            {error}
+          </AppText>
+        ) : null}
         <PrimaryButton
           label="START PICKING →"
           size="lg"

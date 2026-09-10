@@ -3,10 +3,12 @@ import type {ScanFeedback, ScannerState} from '../../types';
 
 const initialState: ScannerState = {
   scanning: false,
-  scanMode: 'tap',
+  // Default to auto-cycle so scan screens advance on success without a tap.
+  scanMode: 'auto',
   feedback: null,
   manualOpen: false,
   manualValue: '',
+  torchOn: false,
 };
 
 const scannerSlice = createSlice({
@@ -38,6 +40,12 @@ const scannerSlice = createSlice({
     },
     setManualValue(state, action: PayloadAction<string>) {
       state.manualValue = action.payload.toUpperCase().slice(0, 32);
+    },
+    toggleTorch(state) {
+      state.torchOn = !state.torchOn;
+    },
+    setTorch(state, action: PayloadAction<boolean>) {
+      state.torchOn = action.payload;
     },
     resetScanner() {
       return {...initialState};

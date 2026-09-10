@@ -21,12 +21,22 @@ export function useAuth() {
     auth.method === 'phone' ? isValidMobile(auth.mobile) : isValidEmail(auth.email);
 
   const bootstrap = useCallback(async () => {
-    const token = await storageService.getItem<string>(storageService.KEYS.token);
-    const operator = await storageService.getItem<Operator>(storageService.KEYS.operator);
-    if (token && operator) {
-      dispatch(authActions.hydrated({token, operator}));
-      socketService.connect(token);
+    try {
+      const token = await storageService.getItem<string>(storageService.KEYS.token);
+      const operator = await storageService.getItem<Operator>(storageService.KEYS.operator);
+      if (token && operator) {
+        dispatch(authActions.hydrated({token, operator}));
+        socketService.connect(token);
+        return;
+      }
+      // Orphan token or operator alone — clear so Login is not stuck mid-session
+      if (token || operator) {
+        await storageService.clearAuth();
+      }
+    } catch {
+      // fall through to Login
     }
+    dispatch(authActions.bootstrapDone());
   }, [dispatch]);
 
   const sendOtp = useCallback(
@@ -71,6 +81,22 @@ export function useAuth() {
     }
   }, [auth.otp, auth.method, auth.mobile, auth.email, dispatch]);
 
+  const resendOtp = useCallback(async () => {
+    dispatch(authActions.setSendingOtp(true));
+    try {
+      await authApi.resendOtp({
+        method: auth.method,
+        mobile: auth.mobile,
+        email: auth.email,
+      });
+      dispatch(authActions.otpResent());
+      return true;
+    } catch (e: any) {
+      dispatch(authActions.setError(e?.message ?? 'Could not resend OTP'));
+      return false;
+    }
+  }, [dispatch, auth.method, auth.mobile, auth.email]);
+
   const signOut = useCallback(async () => {
     try {
       await authApi.logout();
@@ -93,5 +119,5 @@ export function useAuth() {
     dispatch(scannerActions.dismissFeedback());
   }, [dispatch]);
 
-  return {auth, canSend, bootstrap, sendOtp, verify, signOut, forceSignOut};
+  return {auth, canSend, bootstrap, sendOtp, resendOtp, verify, signOut, forceSignOut};
 }

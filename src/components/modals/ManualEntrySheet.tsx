@@ -25,7 +25,9 @@ export const ManualEntrySheet: React.FC = () => {
   const open = useAppSelector(s => s.scanner.manualOpen);
   const value = useAppSelector(s => s.scanner.manualValue);
 
-  const screen = routeToScanKind(navigationRef.getCurrentRoute()?.name);
+  const screen = routeToScanKind(
+    navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined,
+  );
   const close = () => dispatch(scannerActions.closeManual());
   const submit = () => scanRunner.submitManual(value, screen);
 

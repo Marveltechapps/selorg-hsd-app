@@ -11,6 +11,7 @@ export interface PickItem {
   id: string;
   name: string;
   crate: string;
+  sku?: string;
   gram: string;
   mrp: string;
   expiry: string;
@@ -42,6 +43,7 @@ export interface HsdOrder {
   status: HsdOrderStatus;
   bag: Bag;
   rack: Rack;
+  pickTimeSeconds?: number;
 }
 
 export interface CompletionItem {

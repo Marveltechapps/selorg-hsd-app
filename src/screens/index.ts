@@ -11,3 +11,4 @@ export {RackScanScreen} from './order/RackScanScreen';
 export {OrderCompleteScreen} from './order/OrderCompleteScreen';
 export {TasksScreen} from './tasks/TasksScreen';
 export {ProfileScreen} from './profile/ProfileScreen';
+export {ProfileEditScreen} from './profile/ProfileEditScreen';

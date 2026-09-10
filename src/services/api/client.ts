@@ -8,6 +8,8 @@ interface RequestOptions {
   headers?: Record<string, string>;
   timeoutMs?: number;
   retry?: boolean;
+  /** When true, body is FormData and Content-Type is left for the runtime to set. */
+  form?: boolean;
 }
 
 function normaliseError(status: number, code: string, message: string): ApiError {
@@ -30,11 +32,15 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<T> {
     const res = await fetch(`${config.API_BASE_URL}${path}`, {
       method: opts.method ?? 'GET',
       headers: {
-        'Content-Type': 'application/json',
+        ...(opts.form ? {} : {'Content-Type': 'application/json'}),
         ...(await authHeader()),
         ...opts.headers,
       },
-      body: opts.body != null ? JSON.stringify(opts.body) : undefined,
+      body: opts.form
+        ? (opts.body as FormData)
+        : opts.body != null
+          ? JSON.stringify(opts.body)
+          : undefined,
       signal: controller.signal,
     });
 
@@ -88,4 +94,6 @@ export const apiClient = {
     request<T>(path, {...opts, method: 'PUT', body}),
   patch: <T>(path: string, body?: unknown, opts?: RequestOptions) =>
     request<T>(path, {...opts, method: 'PATCH', body}),
+  postForm: <T>(path: string, body: FormData, opts?: RequestOptions) =>
+    request<T>(path, {...opts, method: 'POST', body, form: true}),
 };

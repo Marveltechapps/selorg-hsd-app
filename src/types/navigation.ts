@@ -21,6 +21,7 @@ export type MainStackParamList = {
   Photo: undefined;
   RackScan: undefined;
   OrderComplete: undefined;
+  ProfileEdit: undefined;
 };
 
 export type RootStackParamList = {

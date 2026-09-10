@@ -1,14 +1,26 @@
 import React from 'react';
+import {ActivityIndicator, StyleSheet, View} from 'react-native';
 import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {AuthNavigator} from './AuthNavigator';
 import {MainShell} from './MainShell';
 import {useAppSelector} from '../store/hooks';
 import type {RootStackParamList} from '../types';
+import {palette} from '../theme';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
-  const authed = useAppSelector(s => s.auth.status === 'authenticated');
+  const status = useAppSelector(s => s.auth.status);
+
+  if (status === 'bootstrapping') {
+    return (
+      <View style={styles.splash}>
+        <ActivityIndicator color={palette.green700} size="large" />
+      </View>
+    );
+  }
+
+  const authed = status === 'authenticated';
 
   return (
     <Stack.Navigator screenOptions={{headerShown: false, animation: 'fade'}}>
@@ -20,3 +32,12 @@ export const RootNavigator: React.FC = () => {
     </Stack.Navigator>
   );
 };
+
+const styles = StyleSheet.create({
+  splash: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: palette.screen,
+  },
+});

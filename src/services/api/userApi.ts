@@ -8,10 +8,18 @@ export interface UserProfile {
   name?: string | null;
   email?: string | null;
   warehouse?: string | null;
+  darkstore?: string | null;
   role: string;
   deviceId?: string | null;
   isActive: boolean;
   lastLogin?: string | null;
+  shift?: {
+    startTime?: string;
+    endTime?: string;
+    breakScheduled?: string;
+    dailyTarget?: number;
+    shiftTarget?: number;
+  } | null;
 }
 
 export interface UserEmployment {
@@ -47,8 +55,16 @@ export const userApi = {
     name?: string;
     email?: string;
     warehouse?: string;
+    darkstore?: string;
     mobile?: string;
     deviceId?: string;
+    shift?: {
+      startTime?: string;
+      endTime?: string;
+      breakScheduled?: string;
+      dailyTarget?: number;
+      shiftTarget?: number;
+    };
   }): Promise<UserProfile> {
     if (config.USE_MOCK) {
       await delay(150);

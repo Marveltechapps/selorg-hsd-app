@@ -16,4 +16,5 @@ export interface ScannerState {
   feedback: ScanFeedback | null;
   manualOpen: boolean;
   manualValue: string;
+  torchOn: boolean;
 }

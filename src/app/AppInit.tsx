@@ -1,17 +1,53 @@
-import {useEffect} from 'react';
+import React, {useEffect} from 'react';
+import NetInfo from '@react-native-community/netinfo';
 import {useAuth} from '../hooks';
-import {useAppSelector} from '../store/hooks';
+import {useAppDispatch, useAppSelector} from '../store/hooks';
+import {deviceActions} from '../store/slices/deviceSlice';
 import {deviceApi} from '../services/api';
+import {loadPendingScans, replayPendingScans} from '../services/scan/offlineQueue';
 import {config} from '../config/config';
 
-/** Runs launch-time bootstrap + heartbeat. Renders nothing. */
+/** Runs launch-time bootstrap + heartbeat + network/offline replay. Renders nothing. */
 export const AppInit: React.FC = () => {
+  const dispatch = useAppDispatch();
   const {bootstrap} = useAuth();
   const authed = useAppSelector(s => s.auth.status === 'authenticated');
 
   useEffect(() => {
     bootstrap();
   }, [bootstrap]);
+
+  useEffect(() => {
+    let cancelled = false;
+    loadPendingScans().then(rows => {
+      if (!cancelled) {
+        dispatch(deviceActions.setPendingCount(rows.length));
+      }
+    });
+    const unsub = NetInfo.addEventListener(state => {
+      const online = Boolean(state.isConnected) && state.isInternetReachable !== false;
+      dispatch(deviceActions.setNetwork(online ? 'online' : 'offline'));
+      if (!online || !authed) {
+        return;
+      }
+      dispatch(deviceActions.syncStart());
+      replayPendingScans()
+        .then(({remaining}) => {
+          dispatch(deviceActions.setPendingCount(remaining));
+          dispatch(deviceActions.setSyncing(false));
+          if (remaining === 0) {
+            dispatch(deviceActions.syncDone());
+          }
+        })
+        .catch(() => {
+          dispatch(deviceActions.setSyncing(false));
+        });
+    });
+    return () => {
+      cancelled = true;
+      unsub();
+    };
+  }, [authed, dispatch]);
 
   useEffect(() => {
     if (!authed) {

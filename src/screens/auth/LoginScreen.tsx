@@ -77,7 +77,7 @@ export const LoginScreen: React.FC<Props> = ({navigation}) => {
         ) : null}
 
         <PrimaryButton
-          label="SEND OTP"
+          label={auth.sendingOtp ? 'SENDING…' : 'SEND OTP'}
           onPress={() => sendOtp(navigation)}
           disabled={!canSend || auth.sendingOtp}
           style={styles.cta}

@@ -13,3 +13,32 @@ jest.mock('react-native-safe-area-context', () => {
     useSafeAreaFrame: () => ({x: 0, y: 0, width: 390, height: 844}),
   };
 });
+
+jest.mock('@react-native-community/netinfo', () => ({
+  addEventListener: jest.fn(() => jest.fn()),
+  fetch: jest.fn(() => Promise.resolve({isConnected: true, isInternetReachable: true})),
+}));
+
+jest.mock('@react-navigation/native', () => {
+  const React = require('react');
+  const actual = jest.requireActual('@react-navigation/native');
+  return {
+    ...actual,
+    useIsFocused: () => true,
+    useFocusEffect: (effect) => {
+      React.useEffect(() => {
+        const cleanup = effect();
+        return typeof cleanup === 'function' ? cleanup : undefined;
+      }, [effect]);
+    },
+  };
+});
+
+jest.mock('react-native-vision-camera', () => {
+  const React = require('react');
+  return {
+    Camera: React.forwardRef((props, _ref) => React.createElement('View', props)),
+    useCameraDevice: () => ({id: 'back', hasTorch: true}),
+    useCodeScanner: ({onCodeScanned}) => ({onCodeScanned}),
+  };
+});

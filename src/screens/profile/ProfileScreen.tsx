@@ -1,14 +1,20 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Screen, AppText, FlexSpacer} from '../../components/common';
-import {DangerButton} from '../../components/buttons';
+import {DangerButton, SecondaryButton} from '../../components/buttons';
 import {InfoListCard} from '../../components/cards';
 import {useAuth} from '../../hooks';
 import {useProfile} from '../../hooks/useProfile';
 import {palette, radius} from '../../theme';
+import type {MainStackParamList} from '../../types';
+
+type Nav = NativeStackNavigationProp<MainStackParamList>;
 
 export const ProfileScreen: React.FC = () => {
-  const {operator, rows} = useProfile();
+  const navigation = useNavigation<Nav>();
+  const {operator, rows, loading, error} = useProfile();
   const {signOut} = useAuth();
 
   return (
@@ -19,7 +25,7 @@ export const ProfileScreen: React.FC = () => {
             {operator.initials}
           </AppText>
         </View>
-        <View>
+        <View style={styles.identityText}>
           <AppText size={20} weight="800">
             {operator.name}
           </AppText>
@@ -29,7 +35,18 @@ export const ProfileScreen: React.FC = () => {
         </View>
       </View>
 
+      {error ? (
+        <AppText size={12} color={palette.danger}>
+          {error}
+        </AppText>
+      ) : null}
+
       <InfoListCard rows={rows} />
+      <SecondaryButton
+        label={loading ? 'LOADING…' : 'EDIT PROFILE'}
+        onPress={() => navigation.navigate('ProfileEdit')}
+        testID="profile-edit"
+      />
 
       <FlexSpacer />
       <DangerButton label="SIGN OUT" onPress={signOut} testID="profile-signout" />
@@ -40,6 +57,7 @@ export const ProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   content: {gap: 14, paddingVertical: 24},
   identity: {flexDirection: 'row', alignItems: 'center', gap: 14},
+  identityText: {flex: 1},
   avatar: {
     width: 64,
     height: 64,

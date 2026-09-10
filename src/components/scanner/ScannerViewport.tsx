@@ -10,6 +10,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import {AppText} from '../common/AppText';
+import {LiveCamera} from '../camera/LiveCamera';
 import {palette, radius, fontFamily, keyframes} from '../../theme';
 
 interface ScannerViewportProps {
@@ -20,6 +21,10 @@ interface ScannerViewportProps {
   size?: 'lg' | 'sm';
   style?: StyleProp<ViewStyle>;
   testID?: string;
+  live?: boolean;
+  torchOn?: boolean;
+  codeScannerActive?: boolean;
+  onCodeScanned?: (value: string, type?: string) => void;
 }
 
 export const ScannerViewport: React.FC<ScannerViewportProps> = ({
@@ -30,6 +35,10 @@ export const ScannerViewport: React.FC<ScannerViewportProps> = ({
   size = 'lg',
   style,
   testID,
+  live = true,
+  torchOn = false,
+  codeScannerActive = true,
+  onCodeScanned,
 }) => {
   const laser = useRef(new Animated.Value(0)).current;
   const [vpHeight, setVpHeight] = useState(size === 'sm' ? 150 : 320);
@@ -37,6 +46,7 @@ export const ScannerViewport: React.FC<ScannerViewportProps> = ({
   useEffect(() => {
     if (!scanning) {
       laser.stopAnimation();
+      laser.setValue(0);
       return;
     }
     const loop = Animated.loop(
@@ -83,25 +93,99 @@ export const ScannerViewport: React.FC<ScannerViewportProps> = ({
       onPress={onPress}
       onLayout={onLayout}
       style={[styles.root, size === 'sm' && styles.sm, style]}>
+      {live ? (
+        <LiveCamera
+          torchOn={torchOn}
+          enableCodeScanner
+          codeScannerActive={codeScannerActive}
+          onCodeScanned={onCodeScanned}
+        />
+      ) : null}
+
+      {/* Dim so the live preview stays visible while guides remain readable */}
+      <View pointerEvents="none" style={styles.dim} />
+
       {/* corner brackets */}
-      <View style={[styles.corner, {top: inset, left: inset, width: bracket, height: bracket, borderTopWidth: bw, borderLeftWidth: bw, borderTopLeftRadius: 16}]} />
-      <View style={[styles.corner, {top: inset, right: inset, width: bracket, height: bracket, borderTopWidth: bw, borderRightWidth: bw, borderTopRightRadius: 16}]} />
-      <View style={[styles.corner, {bottom: inset, left: inset, width: bracket, height: bracket, borderBottomWidth: bw, borderLeftWidth: bw, borderBottomLeftRadius: 16}]} />
-      <View style={[styles.corner, {bottom: inset, right: inset, width: bracket, height: bracket, borderBottomWidth: bw, borderRightWidth: bw, borderBottomRightRadius: 16}]} />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.corner,
+          {
+            top: inset,
+            left: inset,
+            width: bracket,
+            height: bracket,
+            borderTopWidth: bw,
+            borderLeftWidth: bw,
+            borderTopLeftRadius: 16,
+          },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.corner,
+          {
+            top: inset,
+            right: inset,
+            width: bracket,
+            height: bracket,
+            borderTopWidth: bw,
+            borderRightWidth: bw,
+            borderTopRightRadius: 16,
+          },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.corner,
+          {
+            bottom: inset,
+            left: inset,
+            width: bracket,
+            height: bracket,
+            borderBottomWidth: bw,
+            borderLeftWidth: bw,
+            borderBottomLeftRadius: 16,
+          },
+        ]}
+      />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.corner,
+          {
+            bottom: inset,
+            right: inset,
+            width: bracket,
+            height: bracket,
+            borderBottomWidth: bw,
+            borderRightWidth: bw,
+            borderBottomRightRadius: 16,
+          },
+        ]}
+      />
 
       {scanning ? (
         <>
-          <Animated.View style={[styles.laser, {transform: [{translateY}]}]} />
-          <AppText size={size === 'lg' ? 15 : 13} color={palette.accent} style={styles.scanningText}>
+          <Animated.View
+            pointerEvents="none"
+            style={[styles.laser, {transform: [{translateY}]}]}
+          />
+          <AppText
+            size={size === 'lg' ? 15 : 13}
+            color={palette.accent}
+            style={styles.scanningText}>
             {scanningLabel}
           </AppText>
         </>
       ) : (
-        <View style={styles.idle}>
+        <View pointerEvents="none" style={styles.idle}>
           <AppText size={size === 'lg' ? 44 : 32} color={palette.slate500}>
             ▢
           </AppText>
-          <AppText size={size === 'lg' ? 13 : 12} color={palette.slate500} style={styles.idleText}>
+          <AppText size={size === 'lg' ? 13 : 12} color={palette.slate400} style={styles.idleText}>
             {idleLabel}
           </AppText>
         </View>
@@ -120,7 +204,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sm: {flex: 0, height: 150, borderRadius: radius.xl2},
+  sm: {flex: 0, height: 168, borderRadius: radius.xl2},
+  dim: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.18)',
+  },
   corner: {position: 'absolute', borderColor: palette.green700},
   laser: {
     position: 'absolute',
@@ -133,7 +221,20 @@ const styles = StyleSheet.create({
     shadowRadius: 14,
     shadowOffset: {width: 0, height: 0},
   },
-  scanningText: {fontFamily: fontFamily.mono, fontWeight: '800', letterSpacing: 1},
-  idle: {alignItems: 'center'},
-  idleText: {marginTop: 6},
+  scanningText: {
+    fontFamily: fontFamily.mono,
+    fontWeight: '800',
+    letterSpacing: 1,
+    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 3,
+  },
+  idle: {alignItems: 'center', paddingHorizontal: 16},
+  idleText: {
+    marginTop: 6,
+    textAlign: 'center',
+    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowOffset: {width: 0, height: 1},
+    textShadowRadius: 3,
+  },
 });

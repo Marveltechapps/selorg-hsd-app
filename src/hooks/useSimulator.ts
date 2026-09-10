@@ -26,7 +26,10 @@ export function useSimulator() {
   }, [dispatch, store]);
 
   const currentScanKind = useCallback(
-    () => routeToScanKind(navigationRef.getCurrentRoute()?.name),
+    () =>
+      routeToScanKind(
+        navigationRef.isReady() ? navigationRef.getCurrentRoute()?.name : undefined,
+      ),
     [],
   );
 

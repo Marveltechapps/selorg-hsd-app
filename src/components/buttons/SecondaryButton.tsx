@@ -7,6 +7,7 @@ interface SecondaryButtonProps {
   label: string;
   onPress: () => void;
   active?: boolean;
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -15,18 +16,22 @@ export const SecondaryButton: React.FC<SecondaryButtonProps> = ({
   label,
   onPress,
   active = false,
+  disabled = false,
   style,
   testID,
 }) => (
   <Pressable
     testID={testID}
     accessibilityRole="button"
+    accessibilityState={{disabled}}
+    disabled={disabled}
     onPress={onPress}
     android_ripple={{color: palette.inset}}
     style={({pressed}) => [
       styles.base,
       active && styles.active,
-      pressed && styles.pressed,
+      disabled && styles.disabled,
+      pressed && !disabled && styles.pressed,
       style,
     ]}>
     <AppText size={13} weight="800" color={active ? palette.green700 : palette.ink}>
@@ -49,5 +54,6 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   active: {borderColor: palette.green700, backgroundColor: palette.greenTint06},
+  disabled: {opacity: 0.5},
   pressed: {opacity: 0.75},
 });

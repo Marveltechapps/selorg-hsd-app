@@ -4,8 +4,16 @@ import {pickActions} from '../../store/slices/pickSlice';
 import {deviceActions} from '../../store/slices/deviceSlice';
 import {timings} from '../../theme';
 import {itemApi, bagApi, rackApi} from '../api';
+import {config} from '../../config/config';
 import {SEED} from '../../constants/config';
-import type {ScanKind} from '../../types';
+import {createIdempotencyKey, isNetworkLikeError, mapBarcodeType, mapHhdScanMessage} from '../api/mappers';
+import {
+  clearScanInFlight,
+  enqueuePendingScan,
+  markScanInFlight,
+  type PendingScanKind,
+} from './offlineQueue';
+import type {ApiError, Rack, ScanKind} from '../../types';
 
 export type ScanScreenKind = 'bag' | 'pick' | 'rack';
 
@@ -21,6 +29,45 @@ export const routeToScanKind = (route?: string): ScanScreenKind | null => {
       return null;
   }
 };
+
+/** Known-good codes the live HHD parsers accept (and SEED fallbacks). */
+function dummyRackQrForOrder(orderId: string): string {
+  // Always-same SEED rack gets stuck as RACK_OCCUPIED after the first completed order.
+  // Derive a stable slot (1–48) from the order id so retries on the same order still match.
+  let hash = 0;
+  const id = String(orderId || SEED.orderId);
+  for (let i = 0; i < id.length; i += 1) {
+    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
+  }
+  const slot = (hash % 48) + 1;
+  return `Rack-D1-Slot${slot} (${SEED.rider})`;
+}
+
+function dummyCodeFor(
+  screen: ScanScreenKind,
+  state: RootState,
+  scanned?: string,
+): string {
+  if (screen === 'bag') {
+    return SEED.bagCode;
+  }
+  if (screen === 'rack') {
+    return dummyRackQrForOrder(state.pick.order.id);
+  }
+  const item = state.pick.items[state.pick.itemIndex];
+  return item?.sku || item?.crate || scanned || SEED.orderId;
+}
+
+function resolveSubmitCode(
+  screen: ScanScreenKind,
+  scanned: string,
+  state: RootState,
+): string {
+  if (config.USE_DUMMY_QR) {
+    return dummyCodeFor(screen, state, scanned);
+  }
+  return scanned.trim();
+}
 
 interface RunnerDeps {
   dispatch: AppDispatch;
@@ -41,24 +88,25 @@ const FEEDBACK = {
   reject: {
     title: 'Rejected by server',
     detail:
-      'This item isn’t part of ORD-2048. Set it aside and continue with the pick list.',
+      'This item isn’t part of this order. Set it aside and continue with the pick list.',
   },
   scannerOffline: {
     title: 'Scanner offline',
     detail:
       'The scan engine is not responding. Reconnect it, then pull the trigger again.',
   },
+  cameraUnavailable: {
+    title: 'Camera unavailable',
+    detail: 'Live scanning needs a native rebuild with camera enabled. Use manual entry for now.',
+  },
 } as const;
 
-/**
- * Faithful port of the prototype's doScan/resolveScan/registerItemScan/showFeedback
- * chain. One module-level timer set — the device runs a single scan session.
- */
 class ScanRunner {
   private deps: RunnerDeps | null = null;
   private resolveTimer: ReturnType<typeof setTimeout> | null = null;
   private navTimer: ReturnType<typeof setTimeout> | null = null;
   private feedbackTimer: ReturnType<typeof setTimeout> | null = null;
+  private inFlight = false;
 
   bind(deps: RunnerDeps) {
     this.deps = deps;
@@ -94,7 +142,6 @@ class ScanRunner {
     this.deps?.dispatch(scannerActions.dismissFeedback());
   }
 
-  /** mirrors go(): clear every timer + feedback, then navigate */
   private go(name: string) {
     this.clearTimers();
     this.deps?.dispatch(scannerActions.scanStop());
@@ -102,37 +149,31 @@ class ScanRunner {
     this.deps?.navigate(name);
   }
 
-  /** entry point — mirrors doScan(kind) */
+  cameraUnavailable() {
+    this.showFeedback(
+      'error',
+      FEEDBACK.cameraUnavailable.title,
+      FEEDBACK.cameraUnavailable.detail,
+    );
+  }
+
+  /**
+   * Simulator / injected outcomes. Success goes through the real scan APIs
+   * using the current order's known code. Other kinds only show feedback.
+   */
   run(kind: ScanKind, screen: ScanScreenKind | null) {
     const d = this.deps;
     if (!d || !screen) {
       return;
     }
     const state = d.getState();
-    if (state.scanner.feedback) {
+    if (state.scanner.feedback || this.inFlight) {
       return;
     }
     if (!state.device.scannerAvailable) {
       this.showFeedback('error', FEEDBACK.scannerOffline.title, FEEDBACK.scannerOffline.detail);
       return;
     }
-    if (this.resolveTimer) {
-      clearTimeout(this.resolveTimer);
-    }
-    d.dispatch(scannerActions.scanStart());
-    this.resolveTimer = setTimeout(
-      () => this.resolve(kind, screen),
-      timings.scanResolve,
-    );
-  }
-
-  private resolve(kind: ScanKind, screen: ScanScreenKind) {
-    const d = this.deps;
-    if (!d) {
-      return;
-    }
-    d.dispatch(scannerActions.scanStop());
-
     if (kind === 'error') {
       this.showFeedback('error', FEEDBACK.error.title, FEEDBACK.error.detail);
       return;
@@ -145,28 +186,235 @@ class ScanRunner {
       this.showFeedback('reject', FEEDBACK.reject.title, FEEDBACK.reject.detail);
       return;
     }
-    // success
+    const order = state.pick.order;
+    const item = state.pick.items[state.pick.itemIndex];
+    let value = '';
     if (screen === 'bag') {
-      const order = d.getState().pick.order;
-      bagApi.scan({qrCode: order.bag.code, orderId: order.id}).catch(() => {});
-      this.showFeedback('success', 'Bag linked', `${order.bag.code} · ${order.bag.size}`);
+      value = order.bag.code || SEED.bagCode;
+    } else if (screen === 'rack') {
+      value = dummyRackQrForOrder(order.id);
+    } else {
+      value = item?.sku || item?.crate || '';
+    }
+    if (config.USE_DUMMY_QR) {
+      value = dummyCodeFor(screen, state, value);
+    }
+    if (!value) {
+      this.showFeedback('error', FEEDBACK.error.title, FEEDBACK.error.detail);
+      return;
+    }
+    this.submitCode(value, screen);
+  }
+
+  submitManual(value: string, screen: ScanScreenKind | null) {
+    const d = this.deps;
+    if (!d || !screen) {
+      return;
+    }
+    const v = value.trim();
+    if (!v && !config.USE_DUMMY_QR) {
+      return;
+    }
+    d.dispatch(scannerActions.closeManual());
+    this.submitCode(v || dummyCodeFor(screen, d.getState()), screen);
+  }
+
+  async submitCode(value: string, screen: ScanScreenKind, barcodeType?: string) {
+    const d = this.deps;
+    if (!d || !value.trim() || this.inFlight) {
+      return;
+    }
+    const state = d.getState();
+    if (state.scanner.feedback) {
+      return;
+    }
+    const code = resolveSubmitCode(screen, value, state);
+    if (!code) {
+      return;
+    }
+    this.inFlight = true;
+    d.dispatch(scannerActions.scanStart());
+    const orderId = state.pick.order.id;
+    const kind: PendingScanKind = screen === 'bag' ? 'bag' : screen === 'rack' ? 'rack' : 'pick';
+    const idempotencyKey = createIdempotencyKey(`${kind}:${orderId}:${code}`);
+    if (!markScanInFlight(idempotencyKey)) {
+      this.inFlight = false;
+      d.dispatch(scannerActions.scanStop());
+      return;
+    }
+
+    const mappedType = mapBarcodeType(barcodeType);
+    const deviceId = state.auth.operator?.deviceId || SEED.deviceId;
+    const offline = state.device.network === 'offline';
+
+    try {
+      if (offline) {
+        await this.queueAndContinue(kind, {
+          id: idempotencyKey,
+          kind,
+          orderId,
+          code,
+          deviceId,
+          barcodeType: mappedType,
+          createdAt: Date.now(),
+        }, screen, code);
+        return;
+      }
+      await this.callScanApi(kind, {
+        code,
+        orderId,
+        deviceId,
+        barcodeType: mappedType,
+        idempotencyKey,
+      });
+    } catch (err) {
+      const e = err as ApiError;
+      if (isNetworkLikeError(e)) {
+        await this.queueAndContinue(kind, {
+          id: idempotencyKey,
+          kind,
+          orderId,
+          code,
+          deviceId,
+          barcodeType: mappedType,
+          createdAt: Date.now(),
+        }, screen, code);
+        return;
+      }
+      const detail = mapHhdScanMessage(e?.code, e?.message || FEEDBACK.error.detail);
+      if (
+        e?.code === 'INVALID_BAG_QR' ||
+        e?.code === 'INVALID_RACK_QR' ||
+        e?.code === 'ORDER_NOT_FOUND'
+      ) {
+        this.showFeedback('error', 'Invalid code', detail);
+      } else if (
+        e?.code === 'ALREADY_HANDED_OVER' ||
+        e?.code === 'WRONG_STATUS' ||
+        e?.code === 'WRONG_HUB' ||
+        e?.code === 'ORDER_CANCELLED' ||
+        e?.code === 'RACK_OCCUPIED'
+      ) {
+        this.showFeedback('reject', detail, e?.message || FEEDBACK.reject.detail);
+      } else if (typeof e?.message === 'string' && /already scanned|duplicate/i.test(e.message)) {
+        this.showFeedback('duplicate', FEEDBACK.duplicate.title, e.message);
+      } else {
+        this.showFeedback('error', FEEDBACK.error.title, detail);
+      }
+    } finally {
+      clearScanInFlight(idempotencyKey);
+      this.inFlight = false;
+      d.dispatch(scannerActions.scanStop());
+    }
+  }
+
+  private async callScanApi(
+    kind: PendingScanKind,
+    args: {
+      code: string;
+      orderId: string;
+      deviceId: string;
+      barcodeType: string;
+      idempotencyKey: string;
+    },
+  ) {
+    const d = this.deps;
+    if (!d) {
+      return;
+    }
+    if (kind === 'bag') {
+      const bag = await bagApi.scan(
+        {qrCode: args.code, orderId: args.orderId},
+        {idempotencyKey: args.idempotencyKey},
+      );
+      const size = (bag as BagLike).sizeLabel || bag.size || args.code;
+      this.showFeedback('success', 'Bag linked', `${bag.code || args.code} · ${size}`);
+      d.dispatch(pickActions.setOrderStatus('bag_scanned'));
+      if (bag.code) {
+        d.dispatch(pickActions.patchBag({code: bag.code, size: String(size)}));
+      }
+      this.navTimer = setTimeout(() => this.go('OrderOverview'), timings.advanceScreen);
+      return;
+    }
+    if (kind === 'rack') {
+      const payload = (await rackApi.scan(
+        {qrCode: args.code, orderId: args.orderId},
+        {idempotencyKey: args.idempotencyKey},
+      )) as Rack & {rack?: Rack; order?: {pickTimeSeconds?: number; id?: string}};
+      const rack = payload.rack ?? payload;
+      this.showFeedback('success', 'Rack assigned', `${rack.code || args.code}`);
+      d.dispatch(pickActions.setOrderStatus('completed'));
+      if (rack.code) {
+        d.dispatch(
+          pickActions.patchRack({
+            code: String(rack.code),
+            slot: String(rack.slot || ''),
+            rider: String(rack.rider || ''),
+          }),
+        );
+      }
+      const pickTimeSeconds = payload.order?.pickTimeSeconds;
+      if (typeof pickTimeSeconds === 'number') {
+        d.dispatch(pickActions.setPickTimeSeconds(pickTimeSeconds));
+      }
+      this.navTimer = setTimeout(() => this.go('OrderComplete'), timings.advanceScreen);
+      return;
+    }
+
+    const result = await itemApi.scan(
+      {
+        barcodeData: args.code,
+        orderId: args.orderId,
+        deviceId: args.deviceId,
+        barcodeType: args.barcodeType,
+      },
+      {idempotencyKey: args.idempotencyKey},
+    );
+    const verdict = result.verdict ?? 'success';
+    if (verdict === 'reject') {
+      this.showFeedback('reject', FEEDBACK.reject.title, result.message || FEEDBACK.reject.detail);
+      return;
+    }
+    if (verdict === 'duplicate') {
+      this.showFeedback(
+        'duplicate',
+        FEEDBACK.duplicate.title,
+        result.message || FEEDBACK.duplicate.detail,
+      );
+      return;
+    }
+    this.registerItemScanLocal(args.code, false);
+  }
+
+  private async queueAndContinue(
+    kind: PendingScanKind,
+    op: Parameters<typeof enqueuePendingScan>[0],
+    screen: ScanScreenKind,
+    code: string,
+  ) {
+    const d = this.deps;
+    if (!d) {
+      return;
+    }
+    const remaining = await enqueuePendingScan(op);
+    d.dispatch(deviceActions.setPendingCount(remaining));
+    d.dispatch(deviceActions.setNetwork('offline'));
+    if (kind === 'bag') {
+      this.showFeedback('queued', 'Queued offline', code);
       d.dispatch(pickActions.setOrderStatus('bag_scanned'));
       this.navTimer = setTimeout(() => this.go('OrderOverview'), timings.advanceScreen);
       return;
     }
-    if (screen === 'rack') {
-      const order = d.getState().pick.order;
-      rackApi.scan({qrCode: `${order.rack.code} (${order.rack.rider})`, orderId: order.id}).catch(() => {});
-      this.showFeedback('success', 'Rack assigned', `${order.rack.code} · ${order.rack.rider}`);
+    if (kind === 'rack') {
+      this.showFeedback('queued', 'Queued offline', code);
       d.dispatch(pickActions.setOrderStatus('completed'));
       this.navTimer = setTimeout(() => this.go('OrderComplete'), timings.advanceScreen);
       return;
     }
-    this.registerItemScan();
+    this.registerItemScanLocal(code, true);
   }
 
-  /** mirrors registerItemScan() */
-  private registerItemScan() {
+  private registerItemScanLocal(_code: string, queued: boolean) {
     const d = this.deps;
     if (!d) {
       return;
@@ -176,22 +424,13 @@ class ScanRunner {
     if (!item) {
       return;
     }
-    const offline = d.getState().device.network === 'offline';
     const nextCount = before.scannedCount + 1;
-
-    itemApi
-      .scan({barcodeData: item.crate, orderId: before.order.id, deviceId: SEED.deviceId})
-      .catch(() => {});
-
     d.dispatch(pickActions.registerScan());
-    if (offline) {
-      d.dispatch(deviceActions.incrementPending());
-    }
-
-    const kind: ScanKind = offline ? 'queued' : 'success';
-    const title = offline ? 'Queued offline' : 'Scan confirmed';
-    this.showFeedback(kind, title, `${item.name} · ${nextCount} of ${item.qty}`);
-
+    this.showFeedback(
+      queued ? 'queued' : 'success',
+      queued ? 'Queued offline' : 'Scan confirmed',
+      `${item.name} · ${nextCount} of ${item.qty}`,
+    );
     if (d.getState().pick.pickComplete) {
       this.navTimer = setTimeout(
         () => this.go('Completion'),
@@ -200,7 +439,6 @@ class ScanRunner {
     }
   }
 
-  /** mirrors notFound() */
   notFound() {
     const d = this.deps;
     if (!d) {
@@ -221,27 +459,8 @@ class ScanRunner {
       );
     }
   }
-
-  /** mirrors submitManual() */
-  submitManual(value: string, screen: ScanScreenKind | null) {
-    const d = this.deps;
-    const v = value.trim();
-    if (!d || !v || !screen) {
-      return;
-    }
-    d.dispatch(scannerActions.closeManual());
-    if (screen === 'bag') {
-      this.showFeedback('success', 'Bag linked', v);
-      d.dispatch(pickActions.setOrderStatus('bag_scanned'));
-      this.navTimer = setTimeout(() => this.go('OrderOverview'), timings.advanceScreen);
-    } else if (screen === 'rack') {
-      this.showFeedback('success', 'Rack assigned', v);
-      d.dispatch(pickActions.setOrderStatus('completed'));
-      this.navTimer = setTimeout(() => this.go('OrderComplete'), timings.advanceScreen);
-    } else if (screen === 'pick') {
-      this.registerItemScan();
-    }
-  }
 }
+
+type BagLike = {sizeLabel?: string; size?: string; code?: string};
 
 export const scanRunner = new ScanRunner();

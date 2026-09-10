@@ -1,6 +1,6 @@
 export {config} from '../config/config';
 
-/** Seed identifiers from the prototype. */
+/** Seed identifiers from the prototype / backend QR parsers. */
 export const SEED = {
   deviceId: 'HHD-07',
   darkstore: 'DS-BLR-04',
@@ -9,10 +9,16 @@ export const SEED = {
   bagSize: '25L Medium',
   rackCode: 'Rack-D1-Slot3',
   rider: 'Ravi Kumar',
+  /** Full rack QR accepted by POST /racks/scan */
+  rackQr: 'Rack-D1-Slot3 (Ravi Kumar)',
 } as const;
 
 export const STORAGE_KEYS = {
   token: '@hsd/token',
   operator: '@hsd/operator',
   scanMode: '@hsd/scanMode',
+  pendingScans: '@hsd/pendingScans',
 } as const;
+
+export const CURRENT_ORDER_POLL_MS = 60000;
+export const OTP_RESEND_COOLDOWN_MS = 30000;

@@ -93,4 +93,9 @@ describe('scannerSlice', () => {
     expect(s.scanning).toBe(false);
     expect(s.feedback?.kind).toBe('success');
   });
+
+  it('toggles torch', () => {
+    const s = scannerReducer(init, scannerActions.toggleTorch());
+    expect(s.torchOn).toBe(true);
+  });
 });

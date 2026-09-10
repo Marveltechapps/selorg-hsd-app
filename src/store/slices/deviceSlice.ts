@@ -1,4 +1,4 @@
-import {createSlice} from '@reduxjs/toolkit';
+import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import type {DeviceState} from '../../types';
 
 const initialState: DeviceState = {
@@ -16,6 +16,9 @@ const deviceSlice = createSlice({
   name: 'device',
   initialState,
   reducers: {
+    setNetwork(state, action: PayloadAction<DeviceState['network']>) {
+      state.network = action.payload;
+    },
     setNetworkOffline(state) {
       state.network = 'offline';
     },
@@ -29,13 +32,23 @@ const deviceSlice = createSlice({
     incrementPending(state) {
       state.pendingSync += 1;
     },
+    setPendingCount(state, action: PayloadAction<number>) {
+      state.pendingSync = Math.max(0, action.payload);
+      if (state.pendingSync === 0) {
+        state.syncFailed = false;
+      }
+    },
     syncStart(state) {
       state.syncing = true;
       state.syncFailed = false;
     },
+    setSyncing(state, action: PayloadAction<boolean>) {
+      state.syncing = action.payload;
+    },
     syncDone(state) {
       state.syncing = false;
       state.pendingSync = 0;
+      state.syncFailed = false;
     },
     failSync(state) {
       state.syncing = false;

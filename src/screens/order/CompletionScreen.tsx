@@ -2,7 +2,6 @@ import React from 'react';
 import {FlatList, StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {Screen} from '../../components/common';
 import {SuccessHeader} from '../../components/headers';
 import {PrimaryButton} from '../../components/buttons';
 import {CompletionRow} from '../../components/cards';
@@ -10,6 +9,7 @@ import {usePickSession} from '../../hooks';
 import {useAppSelector} from '../../store/hooks';
 import {selectCompletionItems} from '../../store/selectors';
 import {palette} from '../../theme';
+import {Screen, AppText} from '../../components/common';
 import type {MainStackParamList} from '../../types';
 
 type Nav = NativeStackNavigationProp<MainStackParamList>;
@@ -18,11 +18,16 @@ export const CompletionScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const order = useAppSelector(s => s.pick.order);
   const items = useAppSelector(selectCompletionItems);
+  const error = useAppSelector(s => s.pick.error);
   const {confirmToPhoto} = usePickSession();
 
   const onConfirm = async () => {
-    await confirmToPhoto();
-    navigation.navigate('Photo');
+    try {
+      await confirmToPhoto();
+      navigation.navigate('Photo');
+    } catch {
+      // Error is shown below
+    }
   };
 
   return (
@@ -39,6 +44,11 @@ export const CompletionScreen: React.FC = () => {
         renderItem={({item}) => <CompletionRow item={item} />}
       />
       <View style={styles.footer}>
+        {error ? (
+          <AppText size={12} color={palette.danger} align="center">
+            {error}
+          </AppText>
+        ) : null}
         <PrimaryButton
           label="CONFIRM → BAG PHOTO"
           size="lg"

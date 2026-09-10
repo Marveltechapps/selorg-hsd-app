@@ -19,7 +19,7 @@ const initialState: AuthSliceState = {
   mobile: '',
   email: '',
   otp: '',
-  status: 'idle',
+  status: 'bootstrapping',
   operator: null,
   token: null,
   verifying: false,
@@ -36,7 +36,7 @@ const authSlice = createSlice({
       state.error = null;
     },
     setMobile(state, action: PayloadAction<string>) {
-      state.mobile = action.payload.replace(/[^0-9 ]/g, '').slice(0, 12);
+      state.mobile = action.payload.replace(/\D/g, '').slice(0, 10);
     },
     setEmail(state, action: PayloadAction<string>) {
       state.email = action.payload.slice(0, 60);
@@ -59,6 +59,12 @@ const authSlice = createSlice({
       state.status = 'otpSent';
       state.otp = '';
       state.sendingOtp = false;
+      state.error = null;
+    },
+    otpResent(state) {
+      state.otp = '';
+      state.sendingOtp = false;
+      state.error = null;
     },
     setVerifying(state, action: PayloadAction<boolean>) {
       state.verifying = action.payload;
@@ -75,13 +81,23 @@ const authSlice = createSlice({
       state.token = action.payload.token;
       state.operator = action.payload.operator;
     },
+    /** Cold-start finished with no valid session — show Login. */
+    bootstrapDone(state) {
+      if (state.status === 'bootstrapping') {
+        state.status = 'idle';
+      }
+    },
+    setOperator(state, action: PayloadAction<Operator>) {
+      state.operator = action.payload;
+    },
     signedOut() {
-      return {...initialState};
+      return {...initialState, status: 'idle' as const};
     },
     /** session-expiry: drop credentials but keep form nothing; pick slice untouched elsewhere */
     sessionCleared(state) {
       state.status = 'idle';
       state.token = null;
+      state.operator = null;
       state.otp = '';
     },
     setError(state, action: PayloadAction<string | null>) {

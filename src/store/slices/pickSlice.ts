@@ -1,6 +1,7 @@
 import {createSlice, PayloadAction} from '@reduxjs/toolkit';
 import type {HsdOrder, HsdOrderStatus, PickItem} from '../../types';
 import {mockItems, mockOrder, mockTotalUnits} from '../../mock';
+import {config} from '../../config/config';
 
 interface PickSliceState {
   order: HsdOrder;
@@ -10,23 +11,39 @@ interface PickSliceState {
   scannedCount: number;
   scannedUnits: number;
   photoTaken: boolean;
+  photoUri: string | null;
   pickComplete: boolean;
   loading: boolean;
   error: string | null;
 }
+
+const emptyOrder: HsdOrder = {
+  id: '',
+  assignedAt: '',
+  priority: 'normal',
+  units: 0,
+  lines: 0,
+  zone: '',
+  slaLabel: '',
+  recommendedBag: '',
+  status: 'pending',
+  bag: {code: '', size: ''},
+  rack: {code: '', slot: '', rider: ''},
+};
 
 const freshCounters = {
   itemIndex: 0,
   scannedCount: 0,
   scannedUnits: 0,
   photoTaken: false,
+  photoUri: null as string | null,
   pickComplete: false,
 };
 
 const initialState: PickSliceState = {
-  order: mockOrder,
-  items: mockItems.map(i => ({...i})),
-  totalUnits: mockTotalUnits,
+  order: config.USE_MOCK ? mockOrder : emptyOrder,
+  items: config.USE_MOCK ? mockItems.map(i => ({...i})) : [],
+  totalUnits: config.USE_MOCK ? mockTotalUnits : 0,
   ...freshCounters,
   loading: false,
   error: null,
@@ -38,6 +55,7 @@ const pickSlice = createSlice({
   reducers: {
     setOrder(state, action: PayloadAction<HsdOrder>) {
       state.order = action.payload;
+      state.error = null;
     },
     setItems(state, action: PayloadAction<PickItem[]>) {
       state.items = action.payload.map(i => ({...i, status: 'pending'}));
@@ -56,6 +74,7 @@ const pickSlice = createSlice({
     /** ACCEPT & START PICKING / START PICKING / sim jump — reset the run */
     resetRun(state) {
       Object.assign(state, freshCounters);
+      state.error = null;
       state.items = state.items.map(i => ({...i, status: 'pending'}));
     },
     registerScan(state) {
@@ -88,11 +107,22 @@ const pickSlice = createSlice({
         state.scannedCount = 0;
       }
     },
-    capturePhoto(state) {
+    capturePhoto(state, action: PayloadAction<{uri: string}>) {
       state.photoTaken = true;
+      state.photoUri = action.payload.uri;
     },
     clearPhoto(state) {
       state.photoTaken = false;
+      state.photoUri = null;
+    },
+    patchBag(state, action: PayloadAction<{code: string; size: string}>) {
+      state.order.bag = action.payload;
+    },
+    patchRack(state, action: PayloadAction<{code: string; slot: string; rider: string}>) {
+      state.order.rack = action.payload;
+    },
+    setPickTimeSeconds(state, action: PayloadAction<number>) {
+      state.order.pickTimeSeconds = action.payload;
     },
   },
 });

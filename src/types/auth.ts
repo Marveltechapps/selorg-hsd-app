@@ -1,6 +1,6 @@
 export type LoginMethod = 'phone' | 'email';
 
-export type AuthStatus = 'idle' | 'otpSent' | 'authenticated';
+export type AuthStatus = 'bootstrapping' | 'idle' | 'otpSent' | 'authenticated';
 
 export interface Operator {
   name: string;
@@ -14,6 +14,9 @@ export interface Operator {
   todayComplete: number;
   accuracy: string;
   avgTime: string;
+  email?: string;
+  warehouse?: string;
+  mobile?: string;
 }
 
 export interface SendOtpPayload {

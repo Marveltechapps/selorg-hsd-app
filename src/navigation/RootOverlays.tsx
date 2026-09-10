@@ -13,7 +13,7 @@ export const RootOverlays: React.FC = () => (
     <ScanFeedbackOverlay />
     <ManualEntrySheet />
     <SessionExpiredModal />
-    <SimulatorFab />
-    <SimulatorPanel />
+    {__DEV__ ? <SimulatorFab /> : null}
+    {__DEV__ ? <SimulatorPanel /> : null}
   </View>
 );

@@ -9,6 +9,8 @@ import {ScannerBand, ScannerViewport} from '../../components/scanner';
 import {useScanner} from '../../hooks';
 import {useAppSelector} from '../../store/hooks';
 import {selectModeLabel} from '../../store/selectors';
+import {config} from '../../config/config';
+import {SEED} from '../../constants/config';
 import {palette} from '../../theme';
 import type {MainStackParamList} from '../../types';
 
@@ -18,7 +20,8 @@ export const BagScanScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const order = useAppSelector(s => s.pick.order);
   const modeLabel = useAppSelector(selectModeLabel);
-  const {scanning, pull, openManual, toggleTorch} = useScanner('bag');
+  const {scanning, pull, openManual, toggleTorch, torchOn, onCodeScanned, codeScannerActive} =
+    useScanner('bag');
 
   return (
     <Screen>
@@ -38,7 +41,9 @@ export const BagScanScreen: React.FC = () => {
             Step 1 · Scan the bag
           </AppText>
           <AppText size={13} color={palette.inkSecondary} style={styles.sub}>
-            Grab a 25L Medium bag and scan its QR
+            {config.USE_DUMMY_QR
+              ? `Dummy QR · ${SEED.bagCode} (any scan maps to this)`
+              : 'Grab a 25L Medium bag and scan its QR'}
           </AppText>
         </View>
 
@@ -49,6 +54,9 @@ export const BagScanScreen: React.FC = () => {
           onPress={pull}
           scanningLabel="SCANNING BAG QR…"
           idleLabel="Point at bag QR · tap to scan"
+          onCodeScanned={onCodeScanned}
+          codeScannerActive={codeScannerActive}
+          torchOn={torchOn}
           testID="bag-viewport"
         />
       </View>
@@ -61,7 +69,7 @@ export const BagScanScreen: React.FC = () => {
           testID="bag-scan-cta"
         />
         <View style={styles.row}>
-          <SecondaryButton label="🔦 LIGHT" onPress={toggleTorch} style={styles.flex} />
+          <SecondaryButton label="🔦 LIGHT" onPress={toggleTorch} active={torchOn} style={styles.flex} />
           <SecondaryButton
             label="⌨ MANUAL"
             onPress={openManual}

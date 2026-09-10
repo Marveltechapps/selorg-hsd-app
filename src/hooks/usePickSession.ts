@@ -3,61 +3,89 @@ import {useAppDispatch, useAppSelector} from '../store/hooks';
 import {pickActions} from '../store/slices/pickSlice';
 import {scannerActions} from '../store/slices/scannerSlice';
 import {orderApi, photoApi, itemApi} from '../services/api';
+import {mapHhdScanMessage} from '../services/api/mappers';
+import type {ApiError} from '../types';
+
+function errorMessage(err: unknown, fallback: string): string {
+  const e = err as ApiError;
+  return mapHhdScanMessage(e?.code, e?.message || fallback);
+}
 
 export function usePickSession() {
   const dispatch = useAppDispatch();
   const pick = useAppSelector(s => s.pick);
 
   /** ACCEPT & START PICKING — reset the run, keep on flow */
-  const accept = useCallback(async () => {
+  const accept = useCallback(async (orderId?: string) => {
+    const id = orderId || pick.order.id;
+    dispatch(pickActions.setError(null));
     dispatch(pickActions.resetRun());
     try {
-      await orderApi.accept(pick.order.id);
-    } catch {
-      // non-blocking in mock/offline
+      const claimed = await orderApi.accept(id);
+      if (claimed.order) {
+        dispatch(pickActions.setOrder(claimed.order));
+        if (claimed.items.length) {
+          dispatch(pickActions.setItems(claimed.items));
+        }
+      }
+    } catch (err) {
+      const message = errorMessage(err, 'Could not accept this order');
+      dispatch(pickActions.setError(message));
+      throw new Error(message);
     }
   }, [dispatch, pick.order.id]);
 
   /** START PICKING → */
   const startPicking = useCallback(async () => {
+    dispatch(pickActions.setError(null));
     dispatch(pickActions.resetRun());
     dispatch(pickActions.setOrderStatus('picking'));
     try {
       await orderApi.setStatus(pick.order.id, 'picking');
-      await itemApi.listForOrder(pick.order.id);
-    } catch {
-      // ignore
+      const items = await itemApi.listForOrder(pick.order.id);
+      if (items.length) {
+        dispatch(pickActions.setItems(items));
+      }
+    } catch (err) {
+      const message = errorMessage(err, 'Could not start picking');
+      dispatch(pickActions.setError(message));
+      throw new Error(message);
     }
   }, [dispatch, pick.order.id]);
 
   /** CONFIRM → BAG PHOTO */
   const confirmToPhoto = useCallback(async () => {
+    dispatch(pickActions.setError(null));
     dispatch(pickActions.clearPhoto());
     try {
       await orderApi.completePick(pick.order.id);
-    } catch {
-      // ignore
+    } catch (err) {
+      const message = errorMessage(err, 'Could not complete pick');
+      dispatch(pickActions.setError(message));
+      throw new Error(message);
     }
   }, [dispatch, pick.order.id]);
 
-  const capturePhoto = useCallback(() => {
-    dispatch(pickActions.capturePhoto());
-    photoApi
-      .upload({bagId: pick.order.bag.code, orderId: pick.order.id})
-      .catch(() => {});
-  }, [dispatch, pick.order.bag.code, pick.order.id]);
+  const capturePhoto = useCallback((uri: string) => {
+    dispatch(pickActions.capturePhoto({uri}));
+  }, [dispatch]);
+
+  const retakePhoto = useCallback(() => {
+    dispatch(pickActions.clearPhoto());
+  }, [dispatch]);
 
   const verifyPhoto = useCallback(async () => {
-    try {
-      const {id} = await photoApi.upload({
-        bagId: pick.order.bag.code,
-        orderId: pick.order.id,
-      });
-      await photoApi.verify(id);
-    } catch {
-      // ignore
+    const uri = pick.photoUri;
+    if (!uri) {
+      throw new Error('Capture a photo first');
     }
-  }, [pick.order.bag.code, pick.order.id]);
+    const {id} = await photoApi.upload({
+      uri,
+      bagId: pick.order.bag.code,
+      orderId: pick.order.id,
+    });
+    await photoApi.verify(id);
+  }, [pick.order.bag.code, pick.order.id, pick.photoUri]);
 
   /** READY FOR NEXT ORDER */
   const readyForNext = useCallback(() => {
@@ -71,6 +99,7 @@ export function usePickSession() {
     startPicking,
     confirmToPhoto,
     capturePhoto,
+    retakePhoto,
     verifyPhoto,
     readyForNext,
   };
