@@ -19,6 +19,7 @@ Every HTML screen/overlay → RN screen/component. Zero intentionally skipped.
 | Order complete | `orderComplete` | `OrderCompleteScreen` | `OrderComplete` | MainStack | 8 | 8 | 1 | 1 |
 | Tasks | `tasks` | `TasksScreen` | `Tasks` | MainTabs | 6 | 6 | 1 | 1 |
 | Profile | `profile` | `ProfileScreen` | `Profile` | MainTabs | 8 | 8 | 1 | 1 |
+| Profile edit | — | `ProfileEditScreen` | `ProfileEdit` | MainStack | 8 | 8 | 2 | 2 |
 
 ## Global chrome & overlays
 
@@ -57,12 +58,13 @@ Every HTML screen/overlay → RN screen/component. Zero intentionally skipped.
 | 16 | OrderComplete → Home | READY FOR NEXT ORDER | ✅ |
 | 17 | Home ↔ Tasks ↔ Profile | bottom nav | ✅ |
 | 18 | Profile → Login | SIGN OUT | ✅ |
+| 18b | Profile → ProfileEdit → Profile | EDIT / SAVE | ✅ |
 | 19 | Any → Login | Session expired → SIGN IN AGAIN | ✅ |
 | 20 | Sim: jump Home / BagScan / ActivePick / RackScan | simulator buttons | ✅ |
 
 ## Totals
 
-- HTML screens: **13** → RN screens: **13** (100%)
+- HTML screens: **13** → RN screens: **14** (100% HTML + ProfileEdit)
 - HTML overlays/chrome: **8** → RN components: **8** (100%)
-- Navigation flows: **20** → implemented: **20** (100%)
+- Navigation flows: **21** → implemented: **21** (100%)
 - Intentionally skipped: **0**

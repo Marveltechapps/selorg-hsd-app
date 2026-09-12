@@ -1,9 +1,10 @@
-import {createNavigationContainerRef} from '@react-navigation/native';
-import type {RootStackParamList, MainStackParamList} from '../types';
+import {CommonActions, createNavigationContainerRef} from '@react-navigation/native';
+import type {RootStackParamList, MainStackParamList, MainTabsParamList} from '../types';
 
 export const navigationRef = createNavigationContainerRef<RootStackParamList>();
 
 type MainScreen = keyof MainStackParamList;
+type MainTab = keyof MainTabsParamList;
 
 /**
  * Navigate to a screen inside the authenticated MainNavigator from anywhere
@@ -16,15 +17,84 @@ export function navigate(name: MainScreen | string, params?: object): void {
   navigationRef.navigate('Main' as never, {screen: name, params} as never);
 }
 
-/** Jump to a bottom tab (clears the order-flow stack above the tabs). */
-export function resetToMainTabs(tab: 'Home' | 'Tasks' | 'Profile' = 'Home'): void {
+/**
+ * Reset authenticated navigation to MainTabs only (drops order-flow stack)
+ * so Android back cannot return to completed pick screens.
+ */
+export function resetToMainTabs(tab: MainTab = 'Home'): void {
   if (!navigationRef.isReady()) {
     return;
   }
-  navigationRef.navigate('Main' as never, {
-    screen: 'MainTabs',
-    params: {screen: tab},
-  } as never);
+
+  const tabRoutes: {name: MainTab}[] = [
+    {name: 'Home'},
+    {name: 'Tasks'},
+    {name: 'Profile'},
+  ];
+  const tabIndex = Math.max(
+    0,
+    tabRoutes.findIndex(r => r.name === tab),
+  );
+
+  navigationRef.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [
+        {
+          name: 'Main',
+          state: {
+            index: 0,
+            routes: [
+              {
+                name: 'MainTabs',
+                state: {
+                  index: tabIndex,
+                  routes: tabRoutes,
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  );
+}
+
+/**
+ * Reset Main stack to MainTabs + one flow screen (dev simulator jumps).
+ * Avoids a polluted back stack when jumping mid-flow.
+ */
+export function resetToMainScreen(
+  name: Exclude<MainScreen, 'MainTabs'>,
+  params?: object,
+): void {
+  if (!navigationRef.isReady()) {
+    return;
+  }
+
+  navigationRef.dispatch(
+    CommonActions.reset({
+      index: 0,
+      routes: [
+        {
+          name: 'Main',
+          state: {
+            index: 1,
+            routes: [
+              {
+                name: 'MainTabs',
+                state: {
+                  index: 0,
+                  routes: [{name: 'Home'}, {name: 'Tasks'}, {name: 'Profile'}],
+                },
+              },
+              {name, params},
+            ],
+          },
+        },
+      ],
+    }),
+  );
 }
 
 export function goBack(): void {

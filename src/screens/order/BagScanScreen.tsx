@@ -2,11 +2,13 @@ import React from 'react';
 import {StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {Screen, AppText} from '../../components/common';
+import {Screen, AppText, StickyFooter} from '../../components/common';
 import {SubHeader} from '../../components/headers';
 import {PrimaryButton, SecondaryButton} from '../../components/buttons';
 import {ScannerBand, ScannerViewport} from '../../components/scanner';
 import {useScanner} from '../../hooks';
+import {useRequireActiveOrder} from '../../hooks/useRequireActiveOrder';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {useAppSelector} from '../../store/hooks';
 import {selectModeLabel} from '../../store/selectors';
 import {config} from '../../config/config';
@@ -22,9 +24,44 @@ export const BagScanScreen: React.FC = () => {
   const modeLabel = useAppSelector(selectModeLabel);
   const {scanning, pull, openManual, toggleTorch, torchOn, onCodeScanned, codeScannerActive} =
     useScanner('bag');
+  const {isLandscape, isCompactHeight, contentStyle} = useResponsiveLayout();
+  useRequireActiveOrder('BagScan');
+
+  const titleBlock = (
+    <View style={styles.titleBlock}>
+      <AppText size={isCompactHeight || isLandscape ? 18 : 22} weight="800">
+        Step 1 · Scan the bag
+      </AppText>
+      <AppText size={13} color={palette.inkSecondary} style={styles.sub}>
+        {config.USE_DUMMY_QR
+          ? `Dummy QR · ${SEED.bagCode} (any scan maps to this)`
+          : 'Grab a 25L Medium bag and scan its QR'}
+      </AppText>
+    </View>
+  );
+
+  const controls = (
+    <View style={styles.controls}>
+      <PrimaryButton
+        label="◉ PULL TRIGGER — SCAN BAG"
+        size="lg"
+        onPress={pull}
+        testID="bag-scan-cta"
+      />
+      <View style={styles.row}>
+        <SecondaryButton label="🔦 LIGHT" onPress={toggleTorch} active={torchOn} style={styles.flex} />
+        <SecondaryButton
+          label="⌨ MANUAL"
+          onPress={openManual}
+          style={styles.flex}
+          testID="bag-manual"
+        />
+      </View>
+    </View>
+  );
 
   return (
-    <Screen>
+    <Screen constrain={false}>
       <SubHeader
         onBack={() => navigation.goBack()}
         orderId={order.id}
@@ -35,64 +72,65 @@ export const BagScanScreen: React.FC = () => {
           </AppText>
         }
       />
-      <View style={styles.body}>
-        <View style={styles.titleBlock}>
-          <AppText size={22} weight="800">
-            Step 1 · Scan the bag
-          </AppText>
-          <AppText size={13} color={palette.inkSecondary} style={styles.sub}>
-            {config.USE_DUMMY_QR
-              ? `Dummy QR · ${SEED.bagCode} (any scan maps to this)`
-              : 'Grab a 25L Medium bag and scan its QR'}
-          </AppText>
+      {isLandscape ? (
+        <View style={[styles.landscape, contentStyle]}>
+          <View style={styles.landscapeViewport}>
+            <ScannerBand rightText={`MODE · ${modeLabel}`} />
+            <ScannerViewport
+              scanning={scanning}
+              onPress={pull}
+              scanningLabel="SCANNING BAG QR…"
+              idleLabel="Point at bag QR · tap to scan"
+              onCodeScanned={onCodeScanned}
+              codeScannerActive={codeScannerActive}
+              torchOn={torchOn}
+              testID="bag-viewport"
+            />
+          </View>
+          <View style={styles.landscapeSide}>
+            {titleBlock}
+            {controls}
+          </View>
         </View>
-
-        <ScannerBand rightText={`MODE · ${modeLabel}`} />
-
-        <ScannerViewport
-          scanning={scanning}
-          onPress={pull}
-          scanningLabel="SCANNING BAG QR…"
-          idleLabel="Point at bag QR · tap to scan"
-          onCodeScanned={onCodeScanned}
-          codeScannerActive={codeScannerActive}
-          torchOn={torchOn}
-          testID="bag-viewport"
-        />
-      </View>
-
-      <View style={styles.footer}>
-        <PrimaryButton
-          label="◉ PULL TRIGGER — SCAN BAG"
-          size="lg"
-          onPress={pull}
-          testID="bag-scan-cta"
-        />
-        <View style={styles.row}>
-          <SecondaryButton label="🔦 LIGHT" onPress={toggleTorch} active={torchOn} style={styles.flex} />
-          <SecondaryButton
-            label="⌨ MANUAL"
-            onPress={openManual}
-            style={styles.flex}
-            testID="bag-manual"
-          />
-        </View>
-      </View>
+      ) : (
+        <>
+          <View style={[styles.body, contentStyle]}>
+            {titleBlock}
+            <ScannerBand rightText={`MODE · ${modeLabel}`} />
+            <ScannerViewport
+              scanning={scanning}
+              onPress={pull}
+              scanningLabel="SCANNING BAG QR…"
+              idleLabel="Point at bag QR · tap to scan"
+              onCodeScanned={onCodeScanned}
+              codeScannerActive={codeScannerActive}
+              torchOn={torchOn}
+              testID="bag-viewport"
+            />
+          </View>
+          <StickyFooter>
+            <View style={contentStyle}>{controls}</View>
+          </StickyFooter>
+        </>
+      )}
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  body: {flex: 1, paddingHorizontal: 20, paddingVertical: 16, gap: 14},
+  body: {flex: 1, paddingHorizontal: 20, paddingVertical: 16, gap: 14, width: '100%'},
   titleBlock: {alignItems: 'center'},
-  sub: {marginTop: 2},
-  footer: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderTopWidth: 2,
-    borderTopColor: palette.border,
-    gap: 10,
-  },
+  sub: {marginTop: 2, textAlign: 'center'},
+  controls: {gap: 10},
   row: {flexDirection: 'row', gap: 10},
   flex: {flex: 1},
+  landscape: {
+    flex: 1,
+    flexDirection: 'row',
+    padding: 12,
+    gap: 12,
+    width: '100%',
+  },
+  landscapeViewport: {flex: 1.2, gap: 10, minWidth: 0},
+  landscapeSide: {flex: 1, justifyContent: 'center', gap: 14, minWidth: 0},
 });

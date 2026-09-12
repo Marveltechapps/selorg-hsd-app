@@ -39,7 +39,8 @@ const scannerSlice = createSlice({
       state.manualOpen = false;
     },
     setManualValue(state, action: PayloadAction<string>) {
-      state.manualValue = action.payload.toUpperCase().slice(0, 32);
+      // Align with HHD Zod max(128) for barcodeData / itemCode
+      state.manualValue = action.payload.toUpperCase().slice(0, 128);
     },
     toggleTorch(state) {
       state.torchOn = !state.torchOn;

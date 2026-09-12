@@ -7,7 +7,7 @@ import {pickActions} from '../store/slices/pickSlice';
 import {simActions} from '../store/slices/simSlice';
 import {useDeviceStatus} from './useDeviceStatus';
 import {scanRunner, routeToScanKind} from '../services/scan/scanRunner';
-import {navigate, resetToMainTabs, navigationRef} from '../navigation/navigationRef';
+import {navigate, resetToMainTabs, resetToMainScreen, navigationRef} from '../navigation/navigationRef';
 import type {ScanKind, ScanMode} from '../types';
 
 export function useSimulator() {
@@ -21,7 +21,7 @@ export function useSimulator() {
     scanRunner.bind({
       dispatch,
       getState: store.getState,
-      navigate: name => navigate(name),
+      navigate: (name, params) => navigate(name, params),
     });
   }, [dispatch, store]);
 
@@ -43,13 +43,24 @@ export function useSimulator() {
     [dispatch],
   );
 
+  const orderParams = useCallback(() => {
+    const orderId = store.getState().pick.order.id;
+    return orderId ? {orderId} : undefined;
+  }, [store]);
+
   const jumpHome = useCallback(() => resetToMainTabs(), []);
-  const jumpBag = useCallback(() => navigate('BagScan'), []);
+  const jumpBag = useCallback(
+    () => resetToMainScreen('BagScan', orderParams()),
+    [orderParams],
+  );
   const jumpPick = useCallback(() => {
     dispatch(pickActions.resetRun());
-    navigate('ActivePick');
-  }, [dispatch]);
-  const jumpRack = useCallback(() => navigate('RackScan'), []);
+    resetToMainScreen('ActivePick', orderParams());
+  }, [dispatch, orderParams]);
+  const jumpRack = useCallback(
+    () => resetToMainScreen('RackScan', orderParams()),
+    [orderParams],
+  );
 
   const togglePanel = useCallback(() => dispatch(simActions.togglePanel()), [dispatch]);
   const closePanel = useCallback(() => dispatch(simActions.setPanelOpen(false)), [dispatch]);

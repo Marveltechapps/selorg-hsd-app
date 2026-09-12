@@ -12,6 +12,8 @@ export const AppInit: React.FC = () => {
   const dispatch = useAppDispatch();
   const {bootstrap} = useAuth();
   const authed = useAppSelector(s => s.auth.status === 'authenticated');
+  const deviceId = useAppSelector(s => s.auth.operator?.deviceId);
+  const battery = useAppSelector(s => s.device.battery);
 
   useEffect(() => {
     bootstrap();
@@ -53,12 +55,18 @@ export const AppInit: React.FC = () => {
     if (!authed) {
       return;
     }
-    deviceApi.heartbeat().catch(() => {});
-    const iv = setInterval(() => {
-      deviceApi.heartbeat().catch(() => {});
-    }, config.HEARTBEAT_INTERVAL_MS);
+    const sendHeartbeat = () => {
+      deviceApi
+        .heartbeat({
+          deviceId: deviceId && deviceId !== 'N/A' ? deviceId : undefined,
+          batteryLevel: battery,
+        })
+        .catch(() => {});
+    };
+    sendHeartbeat();
+    const iv = setInterval(sendHeartbeat, config.HEARTBEAT_INTERVAL_MS);
     return () => clearInterval(iv);
-  }, [authed]);
+  }, [authed, deviceId, battery]);
 
   return null;
 };

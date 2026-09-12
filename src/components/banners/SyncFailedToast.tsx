@@ -49,8 +49,11 @@ const styles = StyleSheet.create({
     borderColor: palette.danger,
     backgroundColor: palette.card,
     borderRadius: radius.sm,
-    paddingVertical: 5,
-    paddingHorizontal: 10,
+    minHeight: 44,
+    minWidth: 64,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   pressed: {opacity: 0.7},
 });

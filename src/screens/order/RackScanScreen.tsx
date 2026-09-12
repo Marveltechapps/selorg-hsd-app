@@ -1,16 +1,18 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
-import {Screen, AppText} from '../../components/common';
+import {Screen, AppText, StickyFooter} from '../../components/common';
 import {SuccessHeader} from '../../components/headers';
 import {PrimaryButton, SecondaryButton} from '../../components/buttons';
 import {ScannerBand, ScannerViewport} from '../../components/scanner';
 import {useScanner} from '../../hooks';
+import {useLockHardwareBack} from '../../hooks/useLockHardwareBack';
+import {useRequireActiveOrder} from '../../hooks/useRequireActiveOrder';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {useAppSelector} from '../../store/hooks';
 import {selectModeLabel} from '../../store/selectors';
 import {config} from '../../config/config';
 import {palette} from '../../theme';
 
-/** Same formula as scanRunner dummy rack — unique slot per order. */
 function dummyRackLabel(orderId: string): string {
   let hash = 0;
   const id = String(orderId || 'ORD');
@@ -25,67 +27,104 @@ export const RackScanScreen: React.FC = () => {
   const modeLabel = useAppSelector(selectModeLabel);
   const {scanning, pull, openManual, torchOn, onCodeScanned, toggleTorch, codeScannerActive} =
     useScanner('rack');
+  const {isLandscape, isCompactHeight, contentStyle} = useResponsiveLayout();
+  useLockHardwareBack();
+  useRequireActiveOrder('RackScan');
+
+  const titleBlock = (
+    <View style={styles.titleBlock}>
+      <AppText size={isCompactHeight || isLandscape ? 18 : 22} weight="800">
+        Step 3 · Scan delivery rack
+      </AppText>
+      <AppText size={13} color={palette.inkSecondary} style={styles.sub}>
+        {config.USE_DUMMY_QR
+          ? `Dummy QR · ${dummyRackLabel(order.id)}`
+          : `📍 ${order.rack.code || 'Assign rack'} (${order.rack.rider || 'rider'})`}
+      </AppText>
+    </View>
+  );
+
+  const controls = (
+    <View style={styles.controls}>
+      <PrimaryButton label="◉ SCAN RACK QR" onPress={pull} testID="rack-scan-cta" />
+      <View style={styles.row}>
+        <SecondaryButton label="🔦 LIGHT" onPress={toggleTorch} active={torchOn} style={styles.flex} />
+        <SecondaryButton
+          label="⌨ MANUAL"
+          onPress={openManual}
+          style={styles.flex}
+          testID="rack-manual"
+        />
+      </View>
+    </View>
+  );
 
   return (
-    <Screen>
+    <Screen constrain={false}>
       <SuccessHeader
         compact
         title="✅ PHOTO VERIFIED"
         subtitle={`📦 ${order.id} · ${order.bag.code}`}
       />
-      <View style={styles.body}>
-        <View style={styles.titleBlock}>
-          <AppText size={22} weight="800">
-            Step 3 · Scan delivery rack
-          </AppText>
-          <AppText size={13} color={palette.inkSecondary} style={styles.sub}>
-            {config.USE_DUMMY_QR
-              ? `Dummy QR · ${dummyRackLabel(order.id)}`
-              : `📍 ${order.rack.code || 'Assign rack'} (${order.rack.rider || 'rider'})`}
-          </AppText>
+      {isLandscape ? (
+        <View style={[styles.landscape, contentStyle]}>
+          <View style={styles.landscapeViewport}>
+            <ScannerBand rightText={`MODE · ${modeLabel}`} />
+            <ScannerViewport
+              scanning={scanning}
+              onPress={pull}
+              scanningLabel="SCANNING RACK QR…"
+              idleLabel="Align rack QR · tap to scan"
+              onCodeScanned={onCodeScanned}
+              codeScannerActive={codeScannerActive}
+              torchOn={torchOn}
+              testID="rack-viewport"
+            />
+          </View>
+          <View style={styles.landscapeSide}>
+            {titleBlock}
+            {controls}
+          </View>
         </View>
-
-        <ScannerBand rightText={`MODE · ${modeLabel}`} />
-
-        <ScannerViewport
-          scanning={scanning}
-          onPress={pull}
-          scanningLabel="SCANNING RACK QR…"
-          idleLabel="Align rack QR · tap to scan"
-          onCodeScanned={onCodeScanned}
-          codeScannerActive={codeScannerActive}
-          torchOn={torchOn}
-          testID="rack-viewport"
-        />
-      </View>
-
-      <View style={styles.footer}>
-        <PrimaryButton label="◉ SCAN RACK QR" onPress={pull} testID="rack-scan-cta" />
-        <View style={styles.row}>
-          <SecondaryButton label="🔦 LIGHT" onPress={toggleTorch} active={torchOn} style={styles.flex} />
-          <SecondaryButton
-            label="⌨ MANUAL"
-            onPress={openManual}
-            style={styles.flex}
-            testID="rack-manual"
-          />
-        </View>
-      </View>
+      ) : (
+        <>
+          <View style={[styles.body, contentStyle]}>
+            {titleBlock}
+            <ScannerBand rightText={`MODE · ${modeLabel}`} />
+            <ScannerViewport
+              scanning={scanning}
+              onPress={pull}
+              scanningLabel="SCANNING RACK QR…"
+              idleLabel="Align rack QR · tap to scan"
+              onCodeScanned={onCodeScanned}
+              codeScannerActive={codeScannerActive}
+              torchOn={torchOn}
+              testID="rack-viewport"
+            />
+          </View>
+          <StickyFooter>
+            <View style={contentStyle}>{controls}</View>
+          </StickyFooter>
+        </>
+      )}
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
-  body: {flex: 1, paddingHorizontal: 20, paddingVertical: 16, gap: 14},
+  body: {flex: 1, paddingHorizontal: 20, paddingVertical: 16, gap: 14, width: '100%'},
   titleBlock: {alignItems: 'center'},
-  sub: {marginTop: 2},
-  footer: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderTopWidth: 2,
-    borderTopColor: palette.border,
-    gap: 10,
-  },
+  sub: {marginTop: 2, textAlign: 'center'},
+  controls: {gap: 10},
   row: {flexDirection: 'row', gap: 10},
   flex: {flex: 1},
+  landscape: {
+    flex: 1,
+    flexDirection: 'row',
+    padding: 12,
+    gap: 12,
+    width: '100%',
+  },
+  landscapeViewport: {flex: 1.2, gap: 10, minWidth: 0},
+  landscapeSide: {flex: 1, justifyContent: 'center', gap: 14, minWidth: 0},
 });

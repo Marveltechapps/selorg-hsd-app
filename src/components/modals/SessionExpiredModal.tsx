@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {Modal, StyleSheet, View} from 'react-native';
 import {AppText} from '../common/AppText';
 import {PrimaryButton} from '../buttons/PrimaryButton';
@@ -9,9 +9,22 @@ import {palette, radius} from '../../theme';
 export const SessionExpiredModal: React.FC = () => {
   const visible = useAppSelector(s => s.device.sessionExpired);
   const {forceSignOut} = useAuth();
+  const [pending, setPending] = useState(false);
+
+  const onSignInAgain = async () => {
+    if (pending) {
+      return;
+    }
+    setPending(true);
+    try {
+      await forceSignOut();
+    } finally {
+      setPending(false);
+    }
+  };
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={forceSignOut}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onSignInAgain}>
       <View style={styles.scrim}>
         <View style={styles.card}>
           <AppText size={44}>⏱</AppText>
@@ -22,8 +35,9 @@ export const SessionExpiredModal: React.FC = () => {
             Your session timed out for security. Sign in again to continue — your progress is saved.
           </AppText>
           <PrimaryButton
-            label="SIGN IN AGAIN"
-            onPress={forceSignOut}
+            label={pending ? 'SIGNING OUT…' : 'SIGN IN AGAIN'}
+            onPress={onSignInAgain}
+            disabled={pending}
             style={styles.cta}
             testID="session-signin"
           />
@@ -46,7 +60,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.xl4,
     padding: 28,
     alignItems: 'center',
-    alignSelf: 'stretch',
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 420,
   },
   title: {marginTop: 8},
   body: {marginTop: 6},

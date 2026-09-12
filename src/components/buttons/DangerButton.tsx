@@ -7,6 +7,7 @@ interface DangerButtonProps {
   label: string;
   onPress: () => void;
   size?: 'md' | 'lg';
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }
@@ -15,18 +16,22 @@ export const DangerButton: React.FC<DangerButtonProps> = ({
   label,
   onPress,
   size = 'lg',
+  disabled = false,
   style,
   testID,
 }) => (
   <Pressable
     testID={testID}
     accessibilityRole="button"
+    accessibilityState={{disabled}}
+    disabled={disabled}
     onPress={onPress}
     android_ripple={{color: palette.dangerTint08}}
     style={({pressed}) => [
       styles.base,
       size === 'lg' ? styles.lg : styles.md,
-      pressed && styles.pressed,
+      disabled && styles.disabled,
+      pressed && !disabled && styles.pressed,
       style,
     ]}>
     <AppText size={size === 'lg' ? 15 : 13} weight="800" color={palette.danger}>
@@ -47,5 +52,6 @@ const styles = StyleSheet.create({
   },
   md: {height: 56},
   lg: {height: 54},
+  disabled: {opacity: 0.5},
   pressed: {opacity: 0.75},
 });

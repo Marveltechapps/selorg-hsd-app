@@ -37,10 +37,20 @@ export const DeviceStatusStrip: React.FC = () => {
     <View style={styles.strip}>
       <View style={styles.left}>
         <Image source={logo} style={styles.logo} />
-        <AppText size={13} weight="700" color={palette.white} style={styles.device}>
+        <AppText
+          size={13}
+          weight="700"
+          color={palette.white}
+          style={styles.device}
+          numberOfLines={1}>
           {deviceId}
         </AppText>
-        <AppText size={11} weight="700" color={batteryColor} style={styles.battery}>
+        <AppText
+          size={11}
+          weight="700"
+          color={batteryColor}
+          style={styles.battery}
+          numberOfLines={1}>
           {batteryLabel}
         </AppText>
       </View>
@@ -63,11 +73,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 8,
   },
-  left: {flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1},
-  logo: {width: 20, height: 20, borderRadius: radius.xs},
-  device: {letterSpacing: 0.3},
-  battery: {fontFamily: fontFamily.mono},
-  right: {flexDirection: 'row', alignItems: 'center', gap: 6},
+  left: {flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 1, minWidth: 0},
+  logo: {width: 20, height: 20, borderRadius: radius.xs, flexShrink: 0},
+  device: {letterSpacing: 0.3, flexShrink: 1},
+  battery: {fontFamily: fontFamily.mono, flexShrink: 0},
+  right: {flexDirection: 'row', alignItems: 'center', gap: 6, flexShrink: 0},
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -75,6 +85,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     paddingHorizontal: 8,
     borderRadius: radius.sm,
+    flexShrink: 0,
   },
   chipDot: {width: 6, height: 6, borderRadius: 3},
   chipText: {letterSpacing: 0.5},

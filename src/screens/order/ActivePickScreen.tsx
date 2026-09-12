@@ -2,7 +2,7 @@ import React, {useState} from 'react';
 import {DimensionValue, ScrollView, StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {Screen, AppText} from '../../components/common';
+import {Screen, AppText, StickyFooter} from '../../components/common';
 import {SubHeader} from '../../components/headers';
 import {PrimaryButton, DangerButton, IconTextButton, SecondaryButton} from '../../components/buttons';
 import {ScannerBand, ScannerViewport} from '../../components/scanner';
@@ -10,6 +10,8 @@ import {ProductCard, QtyBinCard} from '../../components/cards';
 import {ReportIssueSheet} from '../../components/modals';
 import {BottomSheet} from '../../components/modals/BottomSheet';
 import {useScanner} from '../../hooks';
+import {useRequireActiveOrder} from '../../hooks/useRequireActiveOrder';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {useAppSelector} from '../../store/hooks';
 import {
   selectCurrentItem,
@@ -35,13 +37,50 @@ export const ActivePickScreen: React.FC = () => {
   const positionLabel = useAppSelector(selectItemPositionLabel);
   const qtyLabel = useAppSelector(selectQtyLabel);
   const modeLabel = useAppSelector(selectModeLabel);
-  const {scanning, pull, notFound, onCodeScanned, torchOn, toggleTorch, openManual, codeScannerActive} =
+  const {scanning, feedback, pull, notFound, onCodeScanned, torchOn, toggleTorch, openManual, codeScannerActive} =
     useScanner('pick');
+  const {isLandscape, isNarrow, contentStyle} = useResponsiveLayout();
   const [menuOpen, setMenuOpen] = useState(false);
   const [issueOpen, setIssueOpen] = useState(false);
+  const [notFoundPending, setNotFoundPending] = useState(false);
+  useRequireActiveOrder('ActivePick');
+
+  const onNotFound = async () => {
+    if (notFoundPending || scanning || feedback) {
+      return;
+    }
+    setNotFoundPending(true);
+    try {
+      await notFound();
+    } finally {
+      setNotFoundPending(false);
+    }
+  };
+
+  const busy = notFoundPending || scanning || !!feedback;
+
+  const footerActions = (
+    <View style={[styles.footerRow, isNarrow && !isLandscape && styles.footerStack]}>
+      <DangerButton
+        label={notFoundPending ? 'MARKING…' : '✕ NOT FOUND'}
+        size="md"
+        onPress={onNotFound}
+        disabled={busy}
+        style={isNarrow && !isLandscape ? styles.full : styles.notFound}
+        testID="pick-not-found"
+      />
+      <PrimaryButton
+        label={`◉ SCAN ITEM ${qtyLabel}`}
+        onPress={pull}
+        disabled={busy}
+        style={styles.scanCta}
+        testID="pick-scan-cta"
+      />
+    </View>
+  );
 
   return (
-    <Screen>
+    <Screen constrain={false}>
       <SubHeader
         onBack={() => navigation.goBack()}
         orderId={orderId}
@@ -61,54 +100,78 @@ export const ActivePickScreen: React.FC = () => {
         <View style={[styles.progressFill, {width: progressPercent as DimensionValue}]} />
       </View>
 
-      <ScannerBand rightText={`${progressLabel} · MODE ${modeLabel}`} style={styles.band} />
-
-      <View style={styles.viewportWrap}>
-        <ScannerViewport
-          scanning={scanning}
-          onPress={pull}
-          scanningLabel="SCANNING ITEM…"
-          idleLabel="Point at item barcode · tap to scan"
-          size="sm"
-          onCodeScanned={onCodeScanned}
-          codeScannerActive={codeScannerActive}
-          torchOn={torchOn}
-          testID="pick-viewport"
-        />
-      </View>
-
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={styles.body}
-        showsVerticalScrollIndicator={false}>
-        <View style={styles.positionRow}>
-          <AppText size={12} weight="700" color={palette.inkSecondary}>
-            CRATE {item?.crate}
-          </AppText>
-          <AppText size={12} weight="700" color={palette.inkSecondary}>
-            ITEM {positionLabel}
-          </AppText>
+      {isLandscape ? (
+        <View style={[styles.landscape, contentStyle]}>
+          <View style={styles.landscapeViewport}>
+            <ScannerBand rightText={`${progressLabel} · MODE ${modeLabel}`} />
+            <ScannerViewport
+              scanning={scanning}
+              onPress={pull}
+              scanningLabel="SCANNING ITEM…"
+              idleLabel="Point at item barcode · tap to scan"
+              size="lg"
+              onCodeScanned={onCodeScanned}
+              codeScannerActive={codeScannerActive}
+              torchOn={torchOn}
+              testID="pick-viewport"
+            />
+          </View>
+          <ScrollView
+            style={styles.landscapeSide}
+            contentContainerStyle={styles.landscapeSideContent}
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.positionRow}>
+              <AppText size={12} weight="700" color={palette.inkSecondary}>
+                CRATE {item?.crate}
+              </AppText>
+              <AppText size={12} weight="700" color={palette.inkSecondary}>
+                ITEM {positionLabel}
+              </AppText>
+            </View>
+            {item ? <ProductCard item={item} /> : null}
+            <QtyBinCard qtyLabel={qtyLabel} bin={item?.bin ?? ''} />
+            {footerActions}
+          </ScrollView>
         </View>
-
-        {item ? <ProductCard item={item} /> : null}
-        <QtyBinCard qtyLabel={qtyLabel} bin={item?.bin ?? ''} />
-      </ScrollView>
-
-      <View style={styles.footer}>
-        <DangerButton
-          label="✕ NOT FOUND"
-          size="md"
-          onPress={notFound}
-          style={styles.notFound}
-          testID="pick-not-found"
-        />
-        <PrimaryButton
-          label={`◉ SCAN ITEM ${qtyLabel}`}
-          onPress={pull}
-          style={styles.scanCta}
-          testID="pick-scan-cta"
-        />
-      </View>
+      ) : (
+        <>
+          <ScannerBand
+            rightText={`${progressLabel} · MODE ${modeLabel}`}
+            style={[styles.band, contentStyle]}
+          />
+          <View style={[styles.viewportWrap, contentStyle]}>
+            <ScannerViewport
+              scanning={scanning}
+              onPress={pull}
+              scanningLabel="SCANNING ITEM…"
+              idleLabel="Point at item barcode · tap to scan"
+              size="sm"
+              onCodeScanned={onCodeScanned}
+              codeScannerActive={codeScannerActive}
+              torchOn={torchOn}
+              testID="pick-viewport"
+            />
+          </View>
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={[styles.body, contentStyle]}
+            showsVerticalScrollIndicator={false}>
+            <View style={styles.positionRow}>
+              <AppText size={12} weight="700" color={palette.inkSecondary}>
+                CRATE {item?.crate}
+              </AppText>
+              <AppText size={12} weight="700" color={palette.inkSecondary}>
+                ITEM {positionLabel}
+              </AppText>
+            </View>
+            {item ? <ProductCard item={item} /> : null}
+            <QtyBinCard qtyLabel={qtyLabel} bin={item?.bin ?? ''} />
+          </ScrollView>
+          <StickyFooter>
+            <View style={contentStyle}>{footerActions}</View>
+          </StickyFooter>
+        </>
+      )}
 
       <BottomSheet visible={menuOpen} onDismiss={() => setMenuOpen(false)}>
         <AppText size={18} weight="800" style={styles.menuTitle}>
@@ -145,21 +208,20 @@ export const ActivePickScreen: React.FC = () => {
 const styles = StyleSheet.create({
   progressTrack: {height: 6, backgroundColor: palette.border},
   progressFill: {height: 6, backgroundColor: palette.accent},
-  band: {marginHorizontal: 20, marginTop: 12},
-  viewportWrap: {paddingHorizontal: 20, paddingTop: 14},
+  band: {marginHorizontal: 20, marginTop: 12, alignSelf: 'stretch'},
+  viewportWrap: {paddingHorizontal: 20, paddingTop: 14, width: '100%'},
   scroll: {flex: 1},
   body: {padding: 20, paddingTop: 12, gap: 12},
-  positionRow: {flexDirection: 'row', justifyContent: 'space-between'},
-  footer: {
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderTopWidth: 2,
-    borderTopColor: palette.border,
-  },
+  positionRow: {flexDirection: 'row', justifyContent: 'space-between', gap: 8},
+  footerRow: {flexDirection: 'row', gap: 10},
+  footerStack: {flexDirection: 'column'},
   notFound: {flexBasis: '40%'},
   scanCta: {flex: 1},
+  full: {alignSelf: 'stretch'},
   menuTitle: {marginBottom: 12},
   menuActions: {gap: 10},
+  landscape: {flex: 1, flexDirection: 'row', padding: 12, gap: 12, width: '100%'},
+  landscapeViewport: {flex: 1, gap: 10, minWidth: 0},
+  landscapeSide: {flex: 1, minWidth: 0},
+  landscapeSideContent: {gap: 12, paddingBottom: 8},
 });

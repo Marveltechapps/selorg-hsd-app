@@ -34,7 +34,7 @@ export const ScanFeedbackOverlay: React.FC = () => {
       </AppText>
       {fb.dismissable ? (
         <PrimaryButton
-          label="RETRY SCAN"
+          label="RETRY"
           onPress={() => scanRunner.dismiss()}
           style={[styles.retry, {backgroundColor: fb.accent}]}
           testID="feedback-retry"

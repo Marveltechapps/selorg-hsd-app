@@ -19,6 +19,19 @@ interface BackendUser {
   shift?: {startTime?: string; endTime?: string} | null;
 }
 
+interface VerifyOtpResponse {
+  token: string;
+  refreshToken?: string;
+  expiresInSeconds?: number;
+  user: BackendUser;
+}
+
+interface RefreshResponse {
+  token: string;
+  refreshToken: string;
+  expiresInSeconds?: number;
+}
+
 /** Same identity shape as PickerApp: phone + preferredChannel for SMS. */
 function otpIdentity(payload: {method: SendOtpPayload['method']; mobile?: string; email?: string}) {
   if (payload.method === 'phone') {
@@ -58,13 +71,41 @@ export const authApi = {
   async verifyOtp(payload: VerifyOtpPayload): Promise<AuthSession> {
     if (config.USE_MOCK) {
       await delay();
-      return {token: `mock-token-${Date.now()}`, operator: mockOperator};
+      return {
+        token: `mock-token-${Date.now()}`,
+        refreshToken: `mock-refresh-${Date.now()}`,
+        operator: mockOperator,
+      };
     }
-    const res = await apiClient.post<{token: string; user: BackendUser}>('/auth/verify-otp', {
+    const res = await apiClient.post<VerifyOtpResponse>('/auth/verify-otp', {
       ...otpIdentity(payload),
       otp: payload.otp,
     });
-    return {token: res.token, operator: mapBackendUser(res.user)};
+    return {
+      token: res.token,
+      refreshToken: res.refreshToken ?? null,
+      expiresInSeconds: res.expiresInSeconds,
+      operator: mapBackendUser(res.user),
+    };
+  },
+
+  /**
+   * Rotate access + refresh tokens. Public endpoint — do not send Bearer.
+   * Called from apiClient on 401; also usable from bootstrap.
+   */
+  async refresh(refreshToken: string, deviceId?: string): Promise<RefreshResponse> {
+    if (config.USE_MOCK) {
+      await delay(80);
+      return {
+        token: `mock-token-${Date.now()}`,
+        refreshToken: `mock-refresh-${Date.now()}`,
+      };
+    }
+    return apiClient.post<RefreshResponse>(
+      '/auth/refresh',
+      {refreshToken, ...(deviceId ? {deviceId} : {})},
+      {skipAuth: true, skipRefresh: true, retry: false},
+    );
   },
 
   async me(): Promise<Operator> {
@@ -76,11 +117,15 @@ export const authApi = {
     return mapBackendUser(user);
   },
 
-  async logout(): Promise<void> {
+  async logout(refreshToken?: string | null): Promise<void> {
     if (config.USE_MOCK) {
       await delay(120);
       return;
     }
-    await apiClient.post('/auth/logout');
+    await apiClient.post(
+      '/auth/logout',
+      refreshToken ? {refreshToken} : {},
+      {retry: false},
+    );
   },
 };

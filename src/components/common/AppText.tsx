@@ -26,6 +26,7 @@ export const AppText: React.FC<AppTextProps> = ({
 }) => {
   return (
     <Text
+      maxFontSizeMultiplier={1.35}
       {...rest}
       style={[
         styles.base,

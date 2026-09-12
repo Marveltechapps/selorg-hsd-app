@@ -7,6 +7,8 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius} from '../../theme';
 
 interface BottomSheetProps {
@@ -15,19 +17,31 @@ interface BottomSheetProps {
   children: React.ReactNode;
 }
 
-export const BottomSheet: React.FC<BottomSheetProps> = ({visible, onDismiss, children}) => (
-  <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
-    <KeyboardAvoidingView
-      style={styles.fill}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Pressable style={styles.scrim} onPress={onDismiss} />
-      <View style={styles.sheet}>
-        <View style={styles.handle} />
-        {children}
-      </View>
-    </KeyboardAvoidingView>
-  </Modal>
-);
+export const BottomSheet: React.FC<BottomSheetProps> = ({visible, onDismiss, children}) => {
+  const insets = useSafeAreaInsets();
+  const {contentMaxWidth, isTablet} = useResponsiveLayout();
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onDismiss}>
+      <KeyboardAvoidingView
+        style={styles.fill}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <Pressable style={styles.scrim} onPress={onDismiss} />
+        <View
+          style={[
+            styles.sheet,
+            {paddingBottom: 28 + insets.bottom},
+            isTablet && contentMaxWidth
+              ? {maxWidth: contentMaxWidth, alignSelf: 'center', width: '100%'}
+              : null,
+          ]}>
+          <View style={styles.handle} />
+          {children}
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+};
 
 const styles = StyleSheet.create({
   fill: {flex: 1, justifyContent: 'flex-end'},
@@ -38,7 +52,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.sheet,
     paddingHorizontal: 24,
     paddingTop: 12,
-    paddingBottom: 28,
   },
   handle: {
     width: 40,

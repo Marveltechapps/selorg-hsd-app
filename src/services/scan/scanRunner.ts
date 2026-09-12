@@ -72,7 +72,7 @@ function resolveSubmitCode(
 interface RunnerDeps {
   dispatch: AppDispatch;
   getState: () => RootState;
-  navigate: (name: string) => void;
+  navigate: (name: string, params?: object) => void;
 }
 
 const FEEDBACK = {
@@ -146,7 +146,8 @@ class ScanRunner {
     this.clearTimers();
     this.deps?.dispatch(scannerActions.scanStop());
     this.deps?.dispatch(scannerActions.dismissFeedback());
-    this.deps?.navigate(name);
+    const orderId = this.deps?.getState().pick.order.id;
+    this.deps?.navigate(name, orderId ? {orderId} : undefined);
   }
 
   cameraUnavailable() {
@@ -206,31 +207,45 @@ class ScanRunner {
     this.submitCode(value, screen);
   }
 
-  submitManual(value: string, screen: ScanScreenKind | null) {
+  async submitManual(
+    value: string,
+    screen: ScanScreenKind | null,
+  ): Promise<{ok: true} | {ok: false; message: string}> {
     const d = this.deps;
-    if (!d || !screen) {
-      return;
+    if (!d || !screen || this.inFlight) {
+      return {ok: false, message: 'Scanner is busy. Try again.'};
     }
     const v = value.trim();
-    if (!v && !config.USE_DUMMY_QR) {
-      return;
+    if ((!v && !config.USE_DUMMY_QR) || v.length > 128) {
+      return {ok: false, message: 'Enter a valid code.'};
     }
-    d.dispatch(scannerActions.closeManual());
-    this.submitCode(v || dummyCodeFor(screen, d.getState()), screen);
+    const ok = await this.submitCode(v || dummyCodeFor(screen, d.getState()), screen);
+    if (ok) {
+      return {ok: true};
+    }
+    const fb = d.getState().scanner.feedback;
+    return {
+      ok: false,
+      message: fb?.detail || fb?.title || 'Code rejected. Try again.',
+    };
   }
 
-  async submitCode(value: string, screen: ScanScreenKind, barcodeType?: string) {
+  async submitCode(
+    value: string,
+    screen: ScanScreenKind,
+    barcodeType?: string,
+  ): Promise<boolean> {
     const d = this.deps;
     if (!d || !value.trim() || this.inFlight) {
-      return;
+      return false;
     }
     const state = d.getState();
     if (state.scanner.feedback) {
-      return;
+      return false;
     }
     const code = resolveSubmitCode(screen, value, state);
     if (!code) {
-      return;
+      return false;
     }
     this.inFlight = true;
     d.dispatch(scannerActions.scanStart());
@@ -240,7 +255,7 @@ class ScanRunner {
     if (!markScanInFlight(idempotencyKey)) {
       this.inFlight = false;
       d.dispatch(scannerActions.scanStop());
-      return;
+      return false;
     }
 
     const mappedType = mapBarcodeType(barcodeType);
@@ -258,7 +273,7 @@ class ScanRunner {
           barcodeType: mappedType,
           createdAt: Date.now(),
         }, screen, code);
-        return;
+        return true;
       }
       await this.callScanApi(kind, {
         code,
@@ -267,6 +282,7 @@ class ScanRunner {
         barcodeType: mappedType,
         idempotencyKey,
       });
+      return true;
     } catch (err) {
       const e = err as ApiError;
       if (isNetworkLikeError(e)) {
@@ -279,7 +295,7 @@ class ScanRunner {
           barcodeType: mappedType,
           createdAt: Date.now(),
         }, screen, code);
-        return;
+        return true;
       }
       const detail = mapHhdScanMessage(e?.code, e?.message || FEEDBACK.error.detail);
       if (
@@ -301,6 +317,7 @@ class ScanRunner {
       } else {
         this.showFeedback('error', FEEDBACK.error.title, detail);
       }
+      return false;
     } finally {
       clearScanInFlight(idempotencyKey);
       this.inFlight = false;
@@ -439,9 +456,12 @@ class ScanRunner {
     }
   }
 
-  notFound() {
+  async notFound() {
     const d = this.deps;
-    if (!d) {
+    if (!d || this.inFlight) {
+      return;
+    }
+    if (d.getState().scanner.feedback) {
       return;
     }
     const before = d.getState().pick;
@@ -449,14 +469,35 @@ class ScanRunner {
     if (!item) {
       return;
     }
-    itemApi.markNotFound(item.id).catch(() => {});
-    d.dispatch(pickActions.markNotFound());
-    this.showFeedback('duplicate', 'Marked not found', `${item.name} flagged for substitution.`);
-    if (d.getState().pick.pickComplete) {
-      this.navTimer = setTimeout(
-        () => this.go('Completion'),
-        timings.lastItemToCompletion,
+
+    this.inFlight = true;
+    d.dispatch(scannerActions.scanStart());
+    try {
+      const result = await itemApi.markNotFound(item.id);
+      // Advance local pick only after backend confirms.
+      d.dispatch(pickActions.markNotFound());
+      const status = result?.status ?? 'not_found';
+      this.showFeedback(
+        'success',
+        'Marked not found',
+        `${item.name} · ${status.replace(/_/g, ' ')}`,
       );
+      if (d.getState().pick.pickComplete) {
+        this.navTimer = setTimeout(
+          () => this.go('Completion'),
+          timings.lastItemToCompletion,
+        );
+      }
+    } catch (err) {
+      const e = err as ApiError;
+      this.showFeedback(
+        'error',
+        'Could not mark not found',
+        e?.message || 'Request failed. Tap RETRY, then try again.',
+      );
+    } finally {
+      this.inFlight = false;
+      d.dispatch(scannerActions.scanStop());
     }
   }
 }

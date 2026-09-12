@@ -15,6 +15,7 @@ export const SEED = {
 
 export const STORAGE_KEYS = {
   token: '@hsd/token',
+  refreshToken: '@hsd/refreshToken',
   operator: '@hsd/operator',
   scanMode: '@hsd/scanMode',
   pendingScans: '@hsd/pendingScans',

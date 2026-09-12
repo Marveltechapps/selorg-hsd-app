@@ -21,23 +21,36 @@ export const SubHeader: React.FC<SubHeaderProps> = ({
 }) => (
   <View style={styles.bar}>
     {onBack ? (
-      <IconTextButton glyph="‹" onPress={onBack} color={palette.ink} glyphSize={22} testID="subheader-back" />
+      <IconTextButton
+        glyph="‹"
+        onPress={onBack}
+        color={palette.ink}
+        glyphSize={22}
+        testID="subheader-back"
+      />
     ) : null}
-    {title ? (
-      <AppText size={16} weight="800">
-        {title}
-      </AppText>
-    ) : null}
-    {orderId ? (
-      <AppText size={16} weight="800" color={palette.green700} style={styles.mono}>
-        {orderId}
-      </AppText>
-    ) : null}
-    {meta ? (
-      <AppText size={12} color={palette.inkSecondary}>
-        {meta}
-      </AppText>
-    ) : null}
+    <View style={styles.mid}>
+      {title ? (
+        <AppText size={16} weight="800" numberOfLines={1}>
+          {title}
+        </AppText>
+      ) : null}
+      {orderId ? (
+        <AppText
+          size={16}
+          weight="800"
+          color={palette.green700}
+          style={styles.mono}
+          numberOfLines={1}>
+          {orderId}
+        </AppText>
+      ) : null}
+      {meta ? (
+        <AppText size={12} color={palette.inkSecondary} numberOfLines={1} style={styles.meta}>
+          {meta}
+        </AppText>
+      ) : null}
+    </View>
     {right ? <View style={styles.right}>{right}</View> : null}
   </View>
 );
@@ -47,12 +60,14 @@ const styles = StyleSheet.create({
     backgroundColor: palette.card,
     borderBottomWidth: 2,
     borderBottomColor: palette.border,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
-  mono: {fontFamily: fontFamily.mono},
-  right: {marginLeft: 'auto'},
+  mid: {flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minWidth: 0},
+  mono: {fontFamily: fontFamily.mono, flexShrink: 1},
+  meta: {flexShrink: 1},
+  right: {flexShrink: 0},
 });

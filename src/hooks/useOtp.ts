@@ -16,7 +16,7 @@ export function useOtp() {
   return {
     otp,
     digits: [otp[0] ?? '', otp[1] ?? '', otp[2] ?? '', otp[3] ?? ''],
-    complete: otp.length >= 4,
+    complete: /^\d{4}$/.test(otp),
     dest: formatOtpDest(method, mobile, email),
     append,
     remove,

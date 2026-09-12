@@ -34,5 +34,7 @@ export interface VerifyOtpPayload {
 
 export interface AuthSession {
   token: string;
+  refreshToken?: string | null;
+  expiresInSeconds?: number;
   operator: Operator;
 }

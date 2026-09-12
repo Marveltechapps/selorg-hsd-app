@@ -6,11 +6,28 @@ import {scannerActions} from '../store/slices/scannerSlice';
 import {authApi} from '../services/api';
 import {storageService} from '../services/storage/storageService';
 import {socketService} from '../services/socket/socketService';
-import {isValidEmail, isValidMobile} from '../utils';
-import type {Operator} from '../types';
+import {isValidEmail, isValidMobile, isValidOtp, validateLoginIdentity} from '../utils';
+import type {ApiError, Operator} from '../types';
 
 interface OtpNav {
   navigate: (screen: 'Otp') => void;
+}
+
+async function persistSession(session: {
+  token: string;
+  refreshToken?: string | null;
+  operator: Operator;
+}): Promise<void> {
+  await storageService.setItem(storageService.KEYS.token, session.token);
+  if (session.refreshToken) {
+    await storageService.setItem(storageService.KEYS.refreshToken, session.refreshToken);
+  }
+  await storageService.setItem(storageService.KEYS.operator, session.operator);
+}
+
+function apiMessage(e: unknown, fallback: string): string {
+  const err = e as ApiError | undefined;
+  return err?.message ?? fallback;
 }
 
 export function useAuth() {
@@ -23,14 +40,52 @@ export function useAuth() {
   const bootstrap = useCallback(async () => {
     try {
       const token = await storageService.getItem<string>(storageService.KEYS.token);
+      const refreshToken = await storageService.getItem<string>(
+        storageService.KEYS.refreshToken,
+      );
       const operator = await storageService.getItem<Operator>(storageService.KEYS.operator);
+
       if (token && operator) {
         dispatch(authActions.hydrated({token, operator}));
         socketService.connect(token);
+        try {
+          const me = await authApi.me();
+          dispatch(authActions.setOperator(me));
+          await storageService.setItem(storageService.KEYS.operator, me);
+        } catch (e) {
+          const err = e as ApiError;
+          if (err?.status === 401) {
+            await storageService.clearAuth();
+            socketService.disconnect();
+            dispatch(authActions.bootstrapDone());
+          }
+        }
         return;
       }
-      // Orphan token or operator alone — clear so Login is not stuck mid-session
-      if (token || operator) {
+
+      if (refreshToken && !token) {
+        try {
+          const rotated = await authApi.refresh(
+            refreshToken,
+            operator?.deviceId && operator.deviceId !== 'N/A' ? operator.deviceId : undefined,
+          );
+          await storageService.setItem(storageService.KEYS.token, rotated.token);
+          await storageService.setItem(storageService.KEYS.refreshToken, rotated.refreshToken);
+          const me = await authApi.me();
+          await persistSession({
+            token: rotated.token,
+            refreshToken: rotated.refreshToken,
+            operator: me,
+          });
+          dispatch(authActions.hydrated({token: rotated.token, operator: me}));
+          socketService.connect(rotated.token);
+          return;
+        } catch {
+          await storageService.clearAuth();
+        }
+      }
+
+      if (token || operator || refreshToken) {
         await storageService.clearAuth();
       }
     } catch {
@@ -40,9 +95,22 @@ export function useAuth() {
   }, [dispatch]);
 
   const sendOtp = useCallback(
-    async (navigation: OtpNav) => {
-      if (!canSend) {
-        return;
+    async (navigation: OtpNav): Promise<boolean> => {
+      if (auth.sendingOtp) {
+        return false;
+      }
+      const fieldErrors = validateLoginIdentity({
+        method: auth.method,
+        mobile: auth.mobile,
+        email: auth.email,
+      });
+      if (fieldErrors) {
+        dispatch(
+          authActions.setError(
+            fieldErrors.mobile || fieldErrors.email || fieldErrors.form || 'Check your details',
+          ),
+        );
+        return false;
       }
       dispatch(authActions.setSendingOtp(true));
       try {
@@ -53,16 +121,22 @@ export function useAuth() {
         });
         dispatch(authActions.otpSent());
         navigation.navigate('Otp');
-      } catch (e: any) {
-        dispatch(authActions.setError(e?.message ?? 'Could not send OTP'));
+        return true;
+      } catch (e) {
+        dispatch(authActions.setError(apiMessage(e, 'Could not send OTP')));
+        return false;
       }
     },
-    [canSend, dispatch, auth.method, auth.mobile, auth.email],
+    [dispatch, auth.method, auth.mobile, auth.email, auth.sendingOtp],
   );
 
-  const verify = useCallback(async () => {
-    if (auth.otp.length < 4) {
-      return;
+  const verify = useCallback(async (): Promise<boolean> => {
+    if (auth.verifying) {
+      return false;
+    }
+    if (!isValidOtp(auth.otp)) {
+      dispatch(authActions.setError('Enter the 4-digit OTP.'));
+      return false;
     }
     dispatch(authActions.setVerifying(true));
     try {
@@ -72,16 +146,20 @@ export function useAuth() {
         email: auth.email,
         otp: auth.otp,
       });
-      await storageService.setItem(storageService.KEYS.token, session.token);
-      await storageService.setItem(storageService.KEYS.operator, session.operator);
+      await persistSession(session);
       socketService.connect(session.token);
-      dispatch(authActions.authenticated(session));
-    } catch (e: any) {
-      dispatch(authActions.setError(e?.message ?? 'Verification failed'));
+      dispatch(authActions.authenticated({token: session.token, operator: session.operator}));
+      return true;
+    } catch (e) {
+      dispatch(authActions.setError(apiMessage(e, 'Verification failed')));
+      return false;
     }
-  }, [auth.otp, auth.method, auth.mobile, auth.email, dispatch]);
+  }, [auth.otp, auth.method, auth.mobile, auth.email, auth.verifying, dispatch]);
 
   const resendOtp = useCallback(async () => {
+    if (auth.sendingOtp) {
+      return false;
+    }
     dispatch(authActions.setSendingOtp(true));
     try {
       await authApi.resendOtp({
@@ -91,15 +169,16 @@ export function useAuth() {
       });
       dispatch(authActions.otpResent());
       return true;
-    } catch (e: any) {
-      dispatch(authActions.setError(e?.message ?? 'Could not resend OTP'));
+    } catch (e) {
+      dispatch(authActions.setError(apiMessage(e, 'Could not resend OTP')));
       return false;
     }
-  }, [dispatch, auth.method, auth.mobile, auth.email]);
+  }, [dispatch, auth.method, auth.mobile, auth.email, auth.sendingOtp]);
 
   const signOut = useCallback(async () => {
+    const refreshToken = await storageService.getItem<string>(storageService.KEYS.refreshToken);
     try {
-      await authApi.logout();
+      await authApi.logout(refreshToken);
     } catch {
       // ignore
     }
@@ -112,6 +191,14 @@ export function useAuth() {
 
   /** session-expiry: keep pick progress, drop credentials only */
   const forceSignOut = useCallback(async () => {
+    const refreshToken = await storageService.getItem<string>(storageService.KEYS.refreshToken);
+    try {
+      if (refreshToken) {
+        await authApi.logout(refreshToken);
+      }
+    } catch {
+      // ignore — still clear local session
+    }
     await storageService.clearAuth();
     socketService.disconnect();
     dispatch(deviceActions.clearExpiredSession());

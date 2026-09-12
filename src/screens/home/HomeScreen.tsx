@@ -16,6 +16,7 @@ import {pickActions} from '../../store/slices/pickSlice';
 import {CURRENT_ORDER_POLL_MS} from '../../constants/config';
 import {config} from '../../config/config';
 import {palette} from '../../theme';
+import {resolveResumePickRoute} from '../../navigation/resumePickRoute';
 import type {HsdOrder, MainStackParamList, Operator} from '../../types';
 
 type Nav = NativeStackNavigationProp<MainStackParamList>;
@@ -26,6 +27,8 @@ export const HomeScreen: React.FC = () => {
   const {operator} = useProfile();
   const {accept} = usePickSession();
   const pickError = useAppSelector(s => s.pick.error);
+  const pickComplete = useAppSelector(s => s.pick.pickComplete);
+  const photoTaken = useAppSelector(s => s.pick.photoTaken);
   const [displayOperator, setDisplayOperator] = useState<Operator>(operator);
   const [activeOrder, setActiveOrder] = useState<HsdOrder | null>(null);
   const [available, setAvailable] = useState<HsdOrder[]>([]);
@@ -121,7 +124,12 @@ export const HomeScreen: React.FC = () => {
       return;
     }
     dispatch(pickActions.setOrder(activeOrder));
-    navigation.navigate('OrderReceived');
+    const route = resolveResumePickRoute({
+      order: activeOrder,
+      pickComplete,
+      photoTaken,
+    });
+    navigation.navigate(route, {orderId: activeOrder.id});
   };
 
   const acceptAvailable = async (order: HsdOrder) => {
@@ -129,9 +137,10 @@ export const HomeScreen: React.FC = () => {
       return;
     }
     setAcceptingId(order.id);
+    dispatch(pickActions.setError(null));
     try {
       await accept(order.id);
-      navigation.navigate('OrderReceived');
+      navigation.navigate('OrderReceived', {orderId: order.id});
     } catch {
       void pollOrders();
     } finally {
@@ -143,9 +152,17 @@ export const HomeScreen: React.FC = () => {
     <Screen scroll padded>
       <OperatorCard operator={displayOperator} />
       {pollError ? (
-        <AppText size={12} color={palette.danger} align="center" style={styles.pollError}>
-          {pollError}
-        </AppText>
+        <View style={styles.pollFail}>
+          <AppText size={12} color={palette.danger} align="center">
+            {pollError}
+          </AppText>
+          <PrimaryButton
+            label="RETRY"
+            onPress={pollOrders}
+            disabled={!!acceptingId}
+            testID="home-poll-retry"
+          />
+        </View>
       ) : null}
       {pickError ? (
         <AppText size={12} color={palette.danger} align="center" style={styles.pollError}>
@@ -184,6 +201,7 @@ export const HomeScreen: React.FC = () => {
               <PrimaryButton
                 label={acceptingId === order.id ? 'ACCEPTING…' : `ACCEPT ${order.id}`}
                 onPress={() => acceptAvailable(order)}
+                disabled={!!acceptingId}
                 testID={`home-accept-${order.id}`}
               />
             </View>
@@ -198,4 +216,5 @@ const styles = StyleSheet.create({
   section: {marginTop: 18, gap: 12},
   availableCard: {gap: 10},
   pollError: {marginTop: 12},
+  pollFail: {marginTop: 12, gap: 8},
 });

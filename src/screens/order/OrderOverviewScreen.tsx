@@ -1,12 +1,14 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {FlatList, StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
-import {Screen, AppText} from '../../components/common';
+import {Screen, AppText, StickyFooter} from '../../components/common';
 import {SubHeader} from '../../components/headers';
 import {PrimaryButton} from '../../components/buttons';
 import {BagLinkedChip, PickListRow} from '../../components/cards';
 import {usePickSession} from '../../hooks';
+import {useRequireActiveOrder} from '../../hooks/useRequireActiveOrder';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {useAppSelector} from '../../store/hooks';
 import {selectOverviewItems} from '../../store/selectors';
 import {palette} from '../../theme';
@@ -20,30 +22,39 @@ export const OrderOverviewScreen: React.FC = () => {
   const items = useAppSelector(selectOverviewItems);
   const error = useAppSelector(s => s.pick.error);
   const {startPicking} = usePickSession();
+  const [starting, setStarting] = useState(false);
+  const {contentStyle} = useResponsiveLayout();
+  useRequireActiveOrder('OrderOverview');
 
   const onStart = async () => {
+    if (starting) {
+      return;
+    }
+    setStarting(true);
     try {
       await startPicking();
-      navigation.navigate('ActivePick');
+      navigation.navigate('ActivePick', {orderId: order.id});
     } catch {
       // Error is shown below
+    } finally {
+      setStarting(false);
     }
   };
 
   return (
-    <Screen>
+    <Screen constrain={false}>
       <SubHeader
-        onBack={() => navigation.goBack()}
+        onBack={starting ? undefined : () => navigation.goBack()}
         orderId={order.id}
         right={
-          <AppText size={12} weight="700" color={palette.accent}>
+          <AppText size={12} weight="700" color={palette.accent} numberOfLines={1}>
             BAG LINKED ✓
           </AppText>
         }
       />
       <FlatList
         style={styles.list}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[styles.listContent, contentStyle]}
         data={items}
         keyExtractor={i => i.id}
         ListHeaderComponent={
@@ -58,32 +69,30 @@ export const OrderOverviewScreen: React.FC = () => {
           <PickListRow name={item.name} meta={item.meta} bin={item.bin} qty={item.qty} />
         )}
       />
-      <View style={styles.footer}>
-        {error ? (
-          <AppText size={12} color={palette.danger} align="center">
-            {error}
-          </AppText>
-        ) : null}
-        <PrimaryButton
-          label="START PICKING →"
-          size="lg"
-          onPress={onStart}
-          testID="overview-start"
-        />
-      </View>
+      <StickyFooter>
+        <View style={contentStyle}>
+          {error ? (
+            <AppText size={12} color={palette.danger} align="center" style={styles.error}>
+              {error}
+            </AppText>
+          ) : null}
+          <PrimaryButton
+            label={starting ? 'STARTING…' : 'START PICKING →'}
+            size="lg"
+            disabled={starting}
+            onPress={onStart}
+            testID="overview-start"
+          />
+        </View>
+      </StickyFooter>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
   list: {flex: 1},
-  listContent: {padding: 20, paddingTop: 16, gap: 12},
+  listContent: {padding: 20, paddingTop: 16, gap: 12, width: '100%'},
   header: {gap: 12},
   label: {letterSpacing: 0.5},
-  footer: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-    borderTopWidth: 2,
-    borderTopColor: palette.border,
-  },
+  error: {marginBottom: 8},
 });

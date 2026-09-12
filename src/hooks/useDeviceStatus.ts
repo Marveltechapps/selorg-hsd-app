@@ -1,32 +1,39 @@
 import {useCallback, useRef} from 'react';
 import {useAppDispatch, useAppSelector} from '../store/hooks';
 import {deviceActions} from '../store/slices/deviceSlice';
-import {timings} from '../theme';
+import {replayPendingScans} from '../services/scan/offlineQueue';
 
 export function useDeviceStatus() {
   const dispatch = useAppDispatch();
   const device = useAppSelector(s => s.device);
-  const syncTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const syncingRef = useRef(false);
 
-  /** Sync now — mirrors syncNow(): 1500ms → clear pending. No-op if nothing pending. */
+  /** Replay offline scan queue against live APIs, then update pending count. */
   const syncNow = useCallback(() => {
-    if (!device.pendingSync) {
+    if (syncingRef.current) {
       return;
     }
+    syncingRef.current = true;
     dispatch(deviceActions.syncStart());
-    if (syncTimer.current) {
-      clearTimeout(syncTimer.current);
-    }
-    syncTimer.current = setTimeout(
-      () => dispatch(deviceActions.syncDone()),
-      timings.syncNowDuration,
-    );
-  }, [device.pendingSync, dispatch]);
+    replayPendingScans()
+      .then(({remaining}) => {
+        dispatch(deviceActions.setPendingCount(remaining));
+        if (remaining === 0) {
+          dispatch(deviceActions.syncDone());
+        } else {
+          dispatch(deviceActions.setSyncing(false));
+          dispatch(deviceActions.failSync());
+        }
+      })
+      .catch(() => {
+        dispatch(deviceActions.failSync());
+      })
+      .finally(() => {
+        syncingRef.current = false;
+      });
+  }, [dispatch]);
 
   const failSync = useCallback(() => {
-    if (syncTimer.current) {
-      clearTimeout(syncTimer.current);
-    }
     dispatch(deviceActions.failSync());
   }, [dispatch]);
 

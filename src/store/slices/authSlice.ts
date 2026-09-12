@@ -37,20 +37,25 @@ const authSlice = createSlice({
     },
     setMobile(state, action: PayloadAction<string>) {
       state.mobile = action.payload.replace(/\D/g, '').slice(0, 10);
+      state.error = null;
     },
     setEmail(state, action: PayloadAction<string>) {
       state.email = action.payload.slice(0, 60);
+      state.error = null;
     },
     appendOtp(state, action: PayloadAction<string>) {
       if (state.otp.length < 4) {
         state.otp += action.payload;
+        state.error = null;
       }
     },
     deleteOtp(state) {
       state.otp = state.otp.slice(0, -1);
+      state.error = null;
     },
     clearOtp(state) {
       state.otp = '';
+      state.error = null;
     },
     setSendingOtp(state, action: PayloadAction<boolean>) {
       state.sendingOtp = action.payload;

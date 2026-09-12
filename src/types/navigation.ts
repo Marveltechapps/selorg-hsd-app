@@ -11,16 +11,21 @@ export type MainTabsParamList = {
   Profile: undefined;
 };
 
+/** Shared params for order pick-flow screens. */
+export type OrderFlowParams = {
+  orderId: string;
+};
+
 export type MainStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabsParamList> | undefined;
-  OrderReceived: undefined;
-  BagScan: undefined;
-  OrderOverview: undefined;
-  ActivePick: undefined;
-  Completion: undefined;
-  Photo: undefined;
-  RackScan: undefined;
-  OrderComplete: undefined;
+  OrderReceived: OrderFlowParams;
+  BagScan: OrderFlowParams;
+  OrderOverview: OrderFlowParams;
+  ActivePick: OrderFlowParams;
+  Completion: OrderFlowParams;
+  Photo: OrderFlowParams;
+  RackScan: OrderFlowParams;
+  OrderComplete: OrderFlowParams;
   ProfileEdit: undefined;
 };
 
@@ -31,6 +36,6 @@ export type RootStackParamList = {
 
 declare global {
   namespace ReactNavigation {
-    interface RootParamList extends MainStackParamList, AuthStackParamList {}
+    interface RootParamList extends RootStackParamList {}
   }
 }

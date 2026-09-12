@@ -21,7 +21,7 @@ export const ScannerBand: React.FC<ScannerBandProps> = ({rightText, style}) => {
           {band.label}
         </AppText>
       </View>
-      <AppText size={10} color={band.color} style={styles.right}>
+      <AppText size={10} color={band.color} style={styles.right} numberOfLines={1}>
         {rightText}
       </AppText>
     </View>

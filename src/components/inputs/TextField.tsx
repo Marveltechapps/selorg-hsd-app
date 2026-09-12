@@ -1,4 +1,4 @@
-import React from 'react';
+import React, {useState} from 'react';
 import {
   StyleProp,
   StyleSheet,
@@ -16,6 +16,8 @@ interface TextFieldProps extends TextInputProps {
   containerStyle?: StyleProp<ViewStyle>;
   mono?: boolean;
   focusedBorder?: boolean;
+  /** Field-level validation / helper error under the input. */
+  error?: string | null;
 }
 
 export const TextField: React.FC<TextFieldProps> = ({
@@ -24,9 +26,15 @@ export const TextField: React.FC<TextFieldProps> = ({
   containerStyle,
   mono = true,
   focusedBorder = false,
+  error,
   style,
+  onFocus,
+  onBlur,
   ...rest
 }) => {
+  const [focused, setFocused] = useState(false);
+  const showFocus = focusedBorder || focused;
+
   return (
     <View style={containerStyle}>
       {label ? (
@@ -34,18 +42,32 @@ export const TextField: React.FC<TextFieldProps> = ({
           {label}
         </AppText>
       ) : null}
-      <View style={[styles.box, focusedBorder && styles.boxFocused]}>
+      <View
+        style={[
+          styles.box,
+          showFocus && styles.boxFocused,
+          error ? styles.boxError : null,
+        ]}>
         {prefix}
         <TextInput
           placeholderTextColor={palette.inkTertiary}
-          style={[
-            styles.input,
-            mono && {fontFamily: fontFamily.mono},
-            style,
-          ]}
+          style={[styles.input, mono && {fontFamily: fontFamily.mono}, style]}
+          onFocus={e => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={e => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
           {...rest}
         />
       </View>
+      {error ? (
+        <AppText size={12} color={palette.danger} style={styles.error}>
+          {error}
+        </AppText>
+      ) : null}
     </View>
   );
 };
@@ -64,6 +86,7 @@ const styles = StyleSheet.create({
     height: 56,
   },
   boxFocused: {borderColor: palette.green700},
+  boxError: {borderColor: palette.danger},
   input: {
     flex: 1,
     fontSize: 19,
@@ -72,4 +95,5 @@ const styles = StyleSheet.create({
     color: palette.ink,
     padding: 0,
   },
+  error: {marginTop: 6},
 });

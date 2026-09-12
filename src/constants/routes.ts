@@ -18,4 +18,5 @@ export const ROUTES = {
   PHOTO: 'Photo',
   RACK_SCAN: 'RackScan',
   ORDER_COMPLETE: 'OrderComplete',
+  PROFILE_EDIT: 'ProfileEdit',
 } as const;

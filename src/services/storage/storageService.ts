@@ -29,7 +29,11 @@ async function removeItem(key: StorageKey): Promise<void> {
 }
 
 async function clearAuth(): Promise<void> {
-  await Promise.all([removeItem(STORAGE_KEYS.token), removeItem(STORAGE_KEYS.operator)]);
+  await Promise.all([
+    removeItem(STORAGE_KEYS.token),
+    removeItem(STORAGE_KEYS.refreshToken),
+    removeItem(STORAGE_KEYS.operator),
+  ]);
 }
 
 export const storageService = {getItem, setItem, removeItem, clearAuth, KEYS: STORAGE_KEYS};

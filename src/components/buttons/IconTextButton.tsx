@@ -43,6 +43,13 @@ export const IconTextButton: React.FC<IconTextButtonProps> = ({
 );
 
 const styles = StyleSheet.create({
-  base: {flexDirection: 'row', alignItems: 'center', gap: 4},
+  base: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    minWidth: 44,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
   pressed: {opacity: 0.5},
 });

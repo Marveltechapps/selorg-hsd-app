@@ -3,10 +3,13 @@ import {Modal, Pressable, ScrollView, StyleSheet, View} from 'react-native';
 import {AppText} from '../common/AppText';
 import {SimButton, SimGroup} from './SimPrimitives';
 import {useSimulator} from '../../hooks/useSimulator';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius} from '../../theme';
 
 export const SimulatorPanel: React.FC = () => {
   const sim = useSimulator();
+  const {width, insets} = useResponsiveLayout();
+  const panelWidth = Math.min(300, Math.max(260, width * 0.88));
 
   return (
     <Modal
@@ -16,7 +19,7 @@ export const SimulatorPanel: React.FC = () => {
       onRequestClose={sim.closePanel}>
       <View style={styles.fill}>
         <Pressable style={styles.scrim} onPress={sim.closePanel} />
-        <View style={styles.panel}>
+        <View style={[styles.panel, {width: panelWidth, paddingBottom: 24 + insets.bottom}]}>
           <ScrollView showsVerticalScrollIndicator={false}>
             <View style={styles.header}>
               <View style={styles.dot} />
@@ -103,11 +106,9 @@ const styles = StyleSheet.create({
   fill: {flex: 1, flexDirection: 'row', justifyContent: 'flex-end'},
   scrim: {...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(11,15,25,0.5)'},
   panel: {
-    width: 300,
     backgroundColor: palette.statusStrip,
     paddingHorizontal: 20,
     paddingTop: 56,
-    paddingBottom: 24,
     borderTopLeftRadius: radius.xl4,
     borderBottomLeftRadius: radius.xl4,
   },

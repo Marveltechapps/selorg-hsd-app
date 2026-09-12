@@ -1,24 +1,49 @@
-import React from 'react';
+import React, {useCallback, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
-import {useNavigation} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Screen, AppText, FlexSpacer} from '../../components/common';
-import {DangerButton, SecondaryButton} from '../../components/buttons';
+import {DangerButton, PrimaryButton, SecondaryButton} from '../../components/buttons';
 import {InfoListCard} from '../../components/cards';
 import {useAuth} from '../../hooks';
 import {useProfile} from '../../hooks/useProfile';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius} from '../../theme';
 import type {MainStackParamList} from '../../types';
 
 type Nav = NativeStackNavigationProp<MainStackParamList>;
 
+/**
+ * Profile VIEW (saved/confirmed state).
+ * Editing only starts via explicit EDIT → ProfileEditScreen.
+ */
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
-  const {operator, rows, loading, error} = useProfile();
+  const {contentStyle} = useResponsiveLayout();
+  const {operator, viewRows, loading, error, refresh} = useProfile();
   const {signOut} = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
+
+  const onSignOut = async () => {
+    if (signingOut) {
+      return;
+    }
+    setSigningOut(true);
+    try {
+      await signOut();
+    } finally {
+      setSigningOut(false);
+    }
+  };
 
   return (
-    <Screen scroll padded contentStyle={styles.content}>
+    <Screen scroll padded contentStyle={[styles.content, contentStyle]}>
       <View style={styles.identity}>
         <View style={styles.avatar}>
           <AppText size={26} weight="800" color={palette.white}>
@@ -26,30 +51,55 @@ export const ProfileScreen: React.FC = () => {
           </AppText>
         </View>
         <View style={styles.identityText}>
-          <AppText size={20} weight="800">
+          <AppText size={20} weight="800" numberOfLines={2}>
             {operator.name}
           </AppText>
-          <AppText size={13} color={palette.inkSecondary}>
+          <AppText size={13} color={palette.inkSecondary} numberOfLines={2}>
             {operator.phone} · {operator.role}
+          </AppText>
+          <AppText size={12} color={palette.green700} weight="700" style={styles.savedTag}>
+            SAVED PROFILE
           </AppText>
         </View>
       </View>
 
-      {error ? (
-        <AppText size={12} color={palette.danger}>
-          {error}
+      {loading ? (
+        <AppText size={12} color={palette.inkSecondary}>
+          Refreshing saved profile…
         </AppText>
       ) : null}
 
-      <InfoListCard rows={rows} />
-      <SecondaryButton
-        label={loading ? 'LOADING…' : 'EDIT PROFILE'}
+      {error ? (
+        <View style={styles.loadFail}>
+          <AppText size={12} color={palette.danger}>
+            {error}
+          </AppText>
+          <SecondaryButton
+            label="RETRY"
+            onPress={refresh}
+            disabled={loading || signingOut}
+            testID="profile-load-retry"
+          />
+        </View>
+      ) : null}
+
+      <InfoListCard rows={viewRows} />
+
+      <PrimaryButton
+        label="EDIT"
         onPress={() => navigation.navigate('ProfileEdit')}
+        disabled={loading || signingOut}
+        size="lg"
         testID="profile-edit"
       />
 
       <FlexSpacer />
-      <DangerButton label="SIGN OUT" onPress={signOut} testID="profile-signout" />
+      <DangerButton
+        label={signingOut ? 'SIGNING OUT…' : 'SIGN OUT'}
+        onPress={onSignOut}
+        disabled={signingOut}
+        testID="profile-signout"
+      />
     </Screen>
   );
 };
@@ -57,7 +107,9 @@ export const ProfileScreen: React.FC = () => {
 const styles = StyleSheet.create({
   content: {gap: 14, paddingVertical: 24},
   identity: {flexDirection: 'row', alignItems: 'center', gap: 14},
-  identityText: {flex: 1},
+  identityText: {flex: 1, minWidth: 0},
+  savedTag: {marginTop: 4},
+  loadFail: {gap: 8},
   avatar: {
     width: 64,
     height: 64,
@@ -65,5 +117,6 @@ const styles = StyleSheet.create({
     backgroundColor: palette.green700,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
 });

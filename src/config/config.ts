@@ -33,7 +33,7 @@ const getMetroHost = (): string => {
   }
 };
 
-const LAN_FALLBACK_HOST = '192.168.0.10';
+const LAN_FALLBACK_HOST = '192.168.0.6';
 
 const resolveDevApiHost = (): string => {
   const metroHost = getMetroHost();
@@ -70,10 +70,9 @@ export const config = {
   USE_MOCK: false,
   /**
    * When true, bag/rack/pick scans submit known-good SEED QR strings
-   * (camera may read anything). Avoids INVALID_BAG_QR / INVALID_RACK_QR
-   * while testing against a live API without printed labels.
+   * (camera may read anything). Keep false for real warehouse scans.
    */
-  USE_DUMMY_QR: true,
+  USE_DUMMY_QR: false,
   REQUEST_TIMEOUT_MS: 15000,
   MOCK_LATENCY_MS: 450,
   HEARTBEAT_INTERVAL_MS: 30000,

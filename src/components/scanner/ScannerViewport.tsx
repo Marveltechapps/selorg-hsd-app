@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import {AppText} from '../common/AppText';
 import {LiveCamera} from '../camera/LiveCamera';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius, fontFamily, keyframes} from '../../theme';
 
 interface ScannerViewportProps {
@@ -40,8 +41,14 @@ export const ScannerViewport: React.FC<ScannerViewportProps> = ({
   codeScannerActive = true,
   onCodeScanned,
 }) => {
+  const {isLandscape, isCompactHeight, height} = useResponsiveLayout();
   const laser = useRef(new Animated.Value(0)).current;
-  const [vpHeight, setVpHeight] = useState(size === 'sm' ? 150 : 320);
+  const smHeight = isLandscape
+    ? Math.max(120, Math.min(160, height * 0.42))
+    : isCompactHeight
+      ? 140
+      : 168;
+  const [vpHeight, setVpHeight] = useState(size === 'sm' ? smHeight : 320);
 
   useEffect(() => {
     if (!scanning) {
@@ -92,7 +99,11 @@ export const ScannerViewport: React.FC<ScannerViewportProps> = ({
       accessibilityLabel={scanning ? scanningLabel : idleLabel}
       onPress={onPress}
       onLayout={onLayout}
-      style={[styles.root, size === 'sm' && styles.sm, style]}>
+      style={[
+        styles.root,
+        size === 'sm' && [styles.sm, {height: smHeight}],
+        style,
+      ]}>
       {live ? (
         <LiveCamera
           torchOn={torchOn}
@@ -204,7 +215,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sm: {flex: 0, height: 168, borderRadius: radius.xl2},
+  sm: {flex: 0, borderRadius: radius.xl2},
   dim: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.18)',

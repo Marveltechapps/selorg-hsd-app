@@ -3,6 +3,7 @@ import {ActivityIndicator, Image, Pressable, StyleSheet, View} from 'react-nativ
 import {AppText} from '../common/AppText';
 import {SecondaryButton} from '../buttons';
 import {LiveCamera, type CameraHandle} from './LiveCamera';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius, fontFamily} from '../../theme';
 import type {CameraPermissionResult} from '../../services/camera/cameraCapability';
 
@@ -25,6 +26,7 @@ export const CameraCaptureView: React.FC<CameraCaptureViewProps> = ({
   const [busy, setBusy] = useState(false);
   const [captureError, setCaptureError] = useState<string | null>(null);
   const [permission, setPermission] = useState<CameraPermissionResult>('unavailable');
+  const {insets} = useResponsiveLayout();
 
   const capture = useCallback(async () => {
     if (busy || uploading) {
@@ -58,8 +60,19 @@ export const CameraCaptureView: React.FC<CameraCaptureViewProps> = ({
             </AppText>
           </View>
         ) : null}
+        {error ? (
+          <AppText size={12} color={palette.danger} align="center" style={styles.previewError}>
+            {error}
+          </AppText>
+        ) : null}
         <View style={styles.previewBar}>
-          <SecondaryButton label="↺ RETAKE" onPress={onRetake} style={styles.flex} testID="photo-retake" />
+          <SecondaryButton
+            label="↺ RETAKE"
+            onPress={onRetake}
+            disabled={uploading}
+            style={styles.flex}
+            testID="photo-retake"
+          />
         </View>
       </View>
     );
@@ -74,7 +87,7 @@ export const CameraCaptureView: React.FC<CameraCaptureViewProps> = ({
         cameraRef={cameraRef}
         onPermission={setPermission}
       />
-      <View style={styles.captureBar}>
+      <View style={[styles.captureBar, {bottom: Math.max(16, insets.bottom)}]}>
         {permission === 'denied' ? (
           <AppText size={12} color={palette.danger} align="center">
             Camera permission denied. Enable camera access to photograph the bag.
@@ -124,6 +137,7 @@ const styles = StyleSheet.create({
   },
   uploadingText: {marginTop: 8, fontFamily: fontFamily.mono},
   previewBar: {padding: 12},
+  previewError: {paddingHorizontal: 12, paddingTop: 8},
   captureBar: {
     position: 'absolute',
     left: 0,

@@ -1,24 +1,34 @@
 import React from 'react';
-import {Pressable, StyleSheet, View} from 'react-native';
+import {ActivityIndicator, Pressable, StyleSheet, View} from 'react-native';
 import {AppText} from '../common/AppText';
 import {palette, radius} from '../../theme';
 import type {Task} from '../../types';
 
 interface TaskRowProps {
   task: Task;
+  pending?: boolean;
   onToggle: (id: string) => void;
 }
 
-export const TaskRow: React.FC<TaskRowProps> = ({task, onToggle}) => (
+export const TaskRow: React.FC<TaskRowProps> = ({task, pending = false, onToggle}) => (
   <Pressable
     accessibilityRole="checkbox"
-    accessibilityState={{checked: task.done}}
+    accessibilityState={{checked: task.done, disabled: pending}}
+    disabled={pending}
     onPress={() => onToggle(task.id)}
-    style={({pressed}) => [styles.row, pressed && styles.pressed]}>
+    style={({pressed}) => [
+      styles.row,
+      pending && styles.pending,
+      pressed && !pending && styles.pressed,
+    ]}>
     <View style={[styles.box, {backgroundColor: task.done ? palette.accent : palette.borderDisabled}]}>
-      <AppText size={14} weight="800" color={palette.white}>
-        {task.done ? '✓' : ''}
-      </AppText>
+      {pending ? (
+        <ActivityIndicator size="small" color={palette.white} />
+      ) : (
+        <AppText size={14} weight="800" color={palette.white}>
+          {task.done ? '✓' : ''}
+        </AppText>
+      )}
     </View>
     <View style={styles.mid}>
       <AppText
@@ -28,7 +38,7 @@ export const TaskRow: React.FC<TaskRowProps> = ({task, onToggle}) => (
         {task.title}
       </AppText>
       <AppText size={12} color={palette.inkSecondary}>
-        {task.sub}
+        {pending ? 'Updating…' : task.sub}
       </AppText>
     </View>
   </Pressable>
@@ -45,6 +55,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  pending: {opacity: 0.75},
   pressed: {opacity: 0.8},
   box: {
     width: 24,

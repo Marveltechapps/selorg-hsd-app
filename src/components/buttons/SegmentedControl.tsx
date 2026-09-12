@@ -55,10 +55,11 @@ const styles = StyleSheet.create({
   },
   segment: {
     flex: 1,
-    height: 40,
+    minHeight: 44,
     borderRadius: radius.m,
     alignItems: 'center',
     justifyContent: 'center',
+    paddingVertical: 10,
   },
   segmentActive: {backgroundColor: palette.green700},
   label: {letterSpacing: 0.3},

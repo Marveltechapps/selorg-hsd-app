@@ -8,6 +8,7 @@ import {
   type Theme,
 } from '@react-navigation/native';
 import {store} from './src/store';
+import {useAppSelector} from './src/store/hooks';
 import {navigationRef} from './src/navigation/navigationRef';
 import {RootNavigator} from './src/navigation/RootNavigator';
 import {RootOverlays} from './src/navigation/RootOverlays';
@@ -27,10 +28,20 @@ const navTheme: Theme = {
   },
 };
 
+const AppStatusBar: React.FC = () => {
+  const authed = useAppSelector(s => s.auth.status === 'authenticated');
+  return (
+    <StatusBar
+      barStyle={authed ? 'light-content' : 'dark-content'}
+      backgroundColor={authed ? palette.statusStrip : palette.screen}
+    />
+  );
+};
+
 const App: React.FC = () => (
   <Provider store={store}>
     <SafeAreaProvider>
-      <StatusBar barStyle="light-content" backgroundColor={palette.statusStrip} />
+      <AppStatusBar />
       <View style={styles.root}>
         <NavigationContainer ref={navigationRef} theme={navTheme}>
           <AppInit />
