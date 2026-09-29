@@ -33,7 +33,7 @@ const getMetroHost = (): string => {
   }
 };
 
-const LAN_FALLBACK_HOST = '192.168.0.6';
+const LAN_FALLBACK_HOST = '192.168.0.5';
 
 const resolveDevApiHost = (): string => {
   const metroHost = getMetroHost();

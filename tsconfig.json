@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitAny": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "jsx": "react-native"
+  },
+  "include": ["src", "App.tsx", "index.js", "jest.setup.js", "__tests__"],
+  "exclude": ["node_modules", "design-source", "_html_source"]
+}

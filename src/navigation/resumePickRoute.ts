@@ -2,7 +2,7 @@ import type {HsdOrder, MainStackParamList} from '../types';
 
 export type ResumePickRoute = Exclude<
   keyof MainStackParamList,
-  'MainTabs' | 'ProfileEdit'
+  'MainTabs' | 'ProfileEdit' | 'Notifications' | 'Settings'
 >;
 
 interface ResumePickInput {

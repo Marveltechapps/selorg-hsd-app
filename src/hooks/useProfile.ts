@@ -64,7 +64,8 @@ export function profileFieldsFromSaved(
 export function validateEditableProfileFields(
   fields: ProfileFormFields,
 ): Partial<Record<keyof ProfileFormFields, string>> {
-  const errors = validateProfileFieldErrors(fields);
+  const errors: Partial<Record<keyof ProfileFormFields, string>> =
+    validateProfileFieldErrors(fields);
   IDENTITY_FIELDS.forEach(key => {
     delete errors[key];
   });
