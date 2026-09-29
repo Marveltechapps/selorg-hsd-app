@@ -1,0 +1,241 @@
+import {apiHost, config} from '../../config/config';
+import {storageService} from '../storage/storageService';
+import {socketService} from '../socket/socketService';
+import type {ApiError} from '../../types';
+import {isAccessRevokedCode, notifyUnauthorized} from './sessionExpiry';
+import {ASSIGNMENT_EXPIRED_CODE, notifyAssignmentExpired} from './assignmentExpiry';
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  headers?: Record<string, string>;
+  timeoutMs?: number;
+  retry?: boolean;
+  /** When true, body is FormData and Content-Type is left for the runtime to set. */
+  form?: boolean;
+  /** Skip Authorization header (public auth routes). */
+  skipAuth?: boolean;
+  /** Do not attempt token refresh on 401 (refresh itself, public OTP). */
+  skipRefresh?: boolean;
+  /** Return `{ data, pagination }` instead of unwrapping data only. */
+  withPagination?: boolean;
+}
+
+export interface PaginationMeta {
+  total: number;
+  page: number;
+  limit: number;
+  pages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+function normaliseError(status: number, code: string, message: string): ApiError {
+  return {status, code, message};
+}
+
+const PUBLIC_NO_REFRESH = [
+  '/auth/send-otp',
+  '/auth/resend-otp',
+  '/auth/verify-otp',
+  '/auth/refresh',
+  '/auth/logout',
+];
+
+let refreshInFlight: Promise<boolean> | null = null;
+/** Backend reason when the last refresh was refused because HSD access was revoked. */
+let lastRefreshDenial: string | null = null;
+
+async function authHeader(skipAuth?: boolean): Promise<Record<string, string>> {
+  if (skipAuth) {
+    return {};
+  }
+  const token = await storageService.getItem<string>(storageService.KEYS.token);
+  return token ? {Authorization: `Bearer ${token}`} : {};
+}
+
+async function tryRefreshSession(): Promise<boolean> {
+  if (refreshInFlight) {
+    return refreshInFlight;
+  }
+  refreshInFlight = (async () => {
+    try {
+      const refreshToken = await storageService.getItem<string>(
+        storageService.KEYS.refreshToken,
+      );
+      if (!refreshToken) {
+        return false;
+      }
+      const operator = await storageService.getItem<{deviceId?: string}>(
+        storageService.KEYS.operator,
+      );
+      const deviceId =
+        operator?.deviceId && operator.deviceId !== 'N/A' ? operator.deviceId : undefined;
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), config.REQUEST_TIMEOUT_MS);
+      try {
+        const res = await fetch(`${apiHost.baseUrl()}/auth/refresh`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            refreshToken,
+            ...(deviceId ? {deviceId} : {}),
+          }),
+          signal: controller.signal,
+        });
+        const text = await res.text();
+        const data = text ? JSON.parse(text) : null;
+        if (!res.ok) {
+          const code = data?.error?.appCode ?? data?.code;
+          if (isAccessRevokedCode(code)) {
+            lastRefreshDenial = data?.message ?? data?.error?.message ?? null;
+          }
+          return false;
+        }
+        const payload =
+          data && typeof data === 'object' && data.success === true && 'data' in data
+            ? data.data
+            : data;
+        if (!payload?.token || !payload?.refreshToken) {
+          return false;
+        }
+        await storageService.setItem(storageService.KEYS.token, payload.token);
+        await storageService.setItem(storageService.KEYS.refreshToken, payload.refreshToken);
+        socketService.connect(payload.token);
+        return true;
+      } finally {
+        clearTimeout(timeout);
+      }
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
+type RawResult<T> = {payload: T; pagination: PaginationMeta | null};
+
+async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>> {
+  const controller = new AbortController();
+  const timeout = setTimeout(
+    () => controller.abort(),
+    opts.timeoutMs ?? config.REQUEST_TIMEOUT_MS,
+  );
+
+  try {
+    const res = await fetch(`${apiHost.baseUrl()}${path}`, {
+      method: opts.method ?? 'GET',
+      headers: {
+        ...(opts.form ? {} : {'Content-Type': 'application/json'}),
+        ...(await authHeader(opts.skipAuth)),
+        ...opts.headers,
+      },
+      body: opts.form
+        ? (opts.body as FormData)
+        : opts.body != null
+          ? JSON.stringify(opts.body)
+          : undefined,
+      signal: controller.signal,
+    });
+
+    const text = await res.text();
+    const data = text ? JSON.parse(text) : null;
+
+    if (!res.ok) {
+      const code: string = data?.error?.appCode ?? data?.code ?? 'http_error';
+      const message: string =
+        data?.message ?? data?.error?.message ?? `Request failed (${res.status})`;
+      if (isAccessRevokedCode(code)) {
+        notifyUnauthorized(path, message);
+      } else if (code === ASSIGNMENT_EXPIRED_CODE) {
+        notifyAssignmentExpired(message);
+      } else if (
+        res.status === 401 &&
+        !opts.skipRefresh &&
+        !PUBLIC_NO_REFRESH.some(p => path.startsWith(p))
+      ) {
+        lastRefreshDenial = null;
+        const refreshed = await tryRefreshSession();
+        if (refreshed) {
+          return raw<T>(path, {...opts, skipRefresh: true, retry: false});
+        }
+        notifyUnauthorized(path, lastRefreshDenial ?? undefined);
+      } else if (res.status === 401) {
+        notifyUnauthorized(path);
+      }
+      throw normaliseError(res.status, code, message);
+    }
+
+    const payload =
+      data && typeof data === 'object' && data.success === true && 'data' in data
+        ? data.data
+        : data;
+    const pagination =
+      data && typeof data === 'object' && data.pagination != null
+        ? (data.pagination as PaginationMeta)
+        : null;
+    return {payload: payload as T, pagination};
+  } catch (err) {
+    if ((err as ApiError).status != null) {
+      throw err;
+    }
+    if ((err as Error).name === 'AbortError') {
+      throw normaliseError(0, 'timeout', 'The request timed out.');
+    }
+    if (!(err instanceof SyntaxError) && apiHost.useFallback()) {
+      socketService.reconnect();
+      return raw<T>(path, opts);
+    }
+    throw normaliseError(0, 'network', 'Network unavailable.');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
+  try {
+    const {payload} = await raw<T>(path, opts);
+    return payload;
+  } catch (err) {
+    const e = err as ApiError;
+    if (opts.retry !== false && (e.code === 'network' || e.code === 'timeout')) {
+      const {payload} = await raw<T>(path, {...opts, retry: false});
+      return payload;
+    }
+    throw err;
+  }
+}
+
+async function requestPaginated<T>(
+  path: string,
+  opts: RequestOptions = {},
+): Promise<{items: T; pagination: PaginationMeta | null}> {
+  try {
+    const {payload, pagination} = await raw<T>(path, opts);
+    return {items: payload, pagination};
+  } catch (err) {
+    const e = err as ApiError;
+    if (opts.retry !== false && (e.code === 'network' || e.code === 'timeout')) {
+      const {payload, pagination} = await raw<T>(path, {...opts, retry: false});
+      return {items: payload, pagination};
+    }
+    throw err;
+  }
+}
+
+export const apiClient = {
+  get: <T>(path: string, opts?: RequestOptions) => request<T>(path, {...opts, method: 'GET'}),
+  getPaginated: <T>(path: string, opts?: RequestOptions) =>
+    requestPaginated<T>(path, {...opts, method: 'GET'}),
+  post: <T>(path: string, body?: unknown, opts?: RequestOptions) =>
+    request<T>(path, {...opts, method: 'POST', body}),
+  put: <T>(path: string, body?: unknown, opts?: RequestOptions) =>
+    request<T>(path, {...opts, method: 'PUT', body}),
+  patch: <T>(path: string, body?: unknown, opts?: RequestOptions) =>
+    request<T>(path, {...opts, method: 'PATCH', body}),
+  postForm: <T>(path: string, body: FormData, opts?: RequestOptions) =>
+    request<T>(path, {...opts, method: 'POST', body, form: true}),
+};
