@@ -47,7 +47,6 @@ const scannerSlice = createSlice({
       state.manualScreen = null;
     },
     setManualValue(state, action: PayloadAction<string>) {
-      // Case is preserved: rack QR payloads carry a mixed-case rider name.
       // Per-step normalisation happens in scanRunner for camera and manual alike.
       state.manualValue = action.payload.slice(0, MANUAL_CODE_MAX_LENGTH);
     },

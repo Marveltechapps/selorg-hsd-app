@@ -1,17 +1,23 @@
 import React, {useCallback, useState} from 'react';
 import {StyleSheet, View} from 'react-native';
 import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import type {CompositeNavigationProp} from '@react-navigation/native';
+import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Screen, AppText, FlexSpacer} from '../../components/common';
+import {SubHeader} from '../../components/headers';
 import {DangerButton, PrimaryButton, SecondaryButton} from '../../components/buttons';
 import {InfoListCard} from '../../components/cards';
 import {useAuth} from '../../hooks';
 import {useProfile} from '../../hooks/useProfile';
 import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius} from '../../theme';
-import type {MainStackParamList} from '../../types';
+import type {MainStackParamList, MainTabsParamList} from '../../types';
 
-type Nav = NativeStackNavigationProp<MainStackParamList>;
+type Nav = CompositeNavigationProp<
+  BottomTabNavigationProp<MainTabsParamList, 'Profile'>,
+  NativeStackNavigationProp<MainStackParamList>
+>;
 
 /**
  * Profile VIEW (saved/confirmed state).
@@ -43,6 +49,8 @@ export const ProfileScreen: React.FC = () => {
   };
 
   return (
+    <>
+    <SubHeader title="Profile" onBack={() => navigation.navigate('Home')} />
     <Screen scroll padded contentStyle={[styles.content, contentStyle]}>
       <View style={styles.identity}>
         <View style={styles.avatar}>
@@ -115,6 +123,7 @@ export const ProfileScreen: React.FC = () => {
         testID="profile-signout"
       />
     </Screen>
+    </>
   );
 };
 

@@ -11,7 +11,6 @@ export const ROUTES = {
   TASKS: 'Tasks',
   PROFILE: 'Profile',
   ORDER_RECEIVED: 'OrderReceived',
-  BAG_SCAN: 'BagScan',
   ORDER_OVERVIEW: 'OrderOverview',
   ACTIVE_PICK: 'ActivePick',
   COMPLETION: 'Completion',

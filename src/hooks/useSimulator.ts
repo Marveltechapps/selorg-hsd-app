@@ -49,10 +49,6 @@ export function useSimulator() {
   }, [store]);
 
   const jumpHome = useCallback(() => resetToMainTabs(), []);
-  const jumpBag = useCallback(
-    () => resetToMainScreen('BagScan', orderParams()),
-    [orderParams],
-  );
   const jumpPick = useCallback(() => {
     dispatch(pickActions.resetRun());
     resetToMainScreen('ActivePick', orderParams());
@@ -73,7 +69,6 @@ export function useSimulator() {
     simScan,
     setScanMode,
     jumpHome,
-    jumpBag,
     jumpPick,
     jumpRack,
     ...deviceStatus,

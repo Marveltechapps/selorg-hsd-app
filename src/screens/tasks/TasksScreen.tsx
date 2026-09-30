@@ -1,14 +1,16 @@
 import React, {useCallback, useState} from 'react';
 import {FlatList, StyleSheet, View} from 'react-native';
-import {useFocusEffect} from '@react-navigation/native';
+import {useFocusEffect, useNavigation} from '@react-navigation/native';
+import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
 import {Screen, AppText} from '../../components/common';
+import {SubHeader} from '../../components/headers';
 import {TaskRow} from '../../components/cards';
 import {LoadingState, ErrorState, EmptyState} from '../../components/feedback';
 import {SecondaryButton, SegmentedControl} from '../../components/buttons';
 import {useCompletedOrders, useTasks} from '../../hooks';
 import {formatClock} from '../../utils/dateUtils';
 import {palette, radius} from '../../theme';
-import type {CompletedOrder} from '../../types';
+import type {CompletedOrder, MainTabsParamList} from '../../types';
 
 type Tab = 'checklist' | 'completed';
 
@@ -56,7 +58,7 @@ const CompletedOrderRow: React.FC<{order: CompletedOrder}> = ({order}) => {
         </AppText>
       </View>
       <AppText size={12} color={palette.inkSecondary}>
-        {`Rack ${order.rackCode || '—'}${order.rider ? ` · ${order.rider}` : ''}`}
+        {order.rider ? `Rider ${order.rider}` : 'Handed over'}
       </AppText>
       <AppText size={12} color={palette.inkSecondary}>
         {`${order.scannedUnits}/${order.units} units · ${order.lines} lines${pickTime ? ` · ${pickTime}` : ''}`}
@@ -103,6 +105,7 @@ const CompletedOrdersList: React.FC = () => {
 };
 
 export const TasksScreen: React.FC = () => {
+  const navigation = useNavigation<BottomTabNavigationProp<MainTabsParamList>>();
   const [tab, setTab] = useState<Tab>('checklist');
   const {
     tasks,
@@ -115,6 +118,8 @@ export const TasksScreen: React.FC = () => {
   } = useTasks();
 
   return (
+    <>
+    <SubHeader title="Tasks" onBack={() => navigation.navigate('Home')} />
     <Screen padded>
       <AppText preset="h3" style={styles.title}>
         Tasks
@@ -157,6 +162,7 @@ export const TasksScreen: React.FC = () => {
         </>
       )}
     </Screen>
+    </>
   );
 };
 

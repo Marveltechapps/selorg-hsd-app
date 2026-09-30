@@ -47,7 +47,7 @@ describe('resolveResumePickRoute (backend step is authoritative)', () => {
 
   it.each([
     ['assigned', 'pending', 'OrderReceived'],
-    ['bag_scan', 'received', 'BagScan'],
+    ['bag_scan', 'received', 'OrderOverview'],
     ['product_scan', 'bag_scanned', 'OrderOverview'],
     ['product_scan', 'picking', 'ActivePick'],
     ['photo', 'picking', 'Photo'],
@@ -57,8 +57,8 @@ describe('resolveResumePickRoute (backend step is authoritative)', () => {
     expect(route(step, status)).toBe(expected);
   });
 
-  it('opens the confirm screen when every line is already resolved', () => {
-    expect(route('product_scan', 'picking', true)).toBe('Completion');
+  it('opens the rack scan when every line is already resolved', () => {
+    expect(route('product_scan', 'picking', true)).toBe('RackScan');
   });
 
   it('falls back to status routing for payloads without a step', () => {
@@ -67,7 +67,7 @@ describe('resolveResumePickRoute (backend step is authoritative)', () => {
     expect(resolveResumePickRoute({order, pickComplete: false, photoTaken: false})).toBe('OrderOverview');
   });
 
-  it('resumes an accepted order on the pick route, then container after the pick', () => {
+  it('resumes an accepted order on the pick route, then handover after the pick', () => {
     const accepted = {...mapHsdOrder(rawOrder({status: 'received', currentStep: undefined}))};
     expect(resolveResumePickRoute({order: accepted, pickComplete: false, photoTaken: false})).toBe(
       'OrderOverview',
@@ -77,7 +77,7 @@ describe('resolveResumePickRoute (backend step is authoritative)', () => {
       'ActivePick',
     );
     expect(resolveResumePickRoute({order: picking, pickComplete: true, photoTaken: false})).toBe(
-      'BagScan',
+      'RackScan',
     );
     const bagged = {
       ...picking,

@@ -61,6 +61,8 @@ interface LiveCameraProps {
   codeScannerActive?: boolean;
   enablePhoto?: boolean;
   onCodeScanned?: (value: string, type?: string) => void;
+  /** Defaults to every symbology. Rack scans pass linear barcodes only. */
+  codeTypes?: CodeType[];
   cameraRef?: React.MutableRefObject<CameraHandle | null>;
   onPermission?: (status: CameraPermissionResult) => void;
   onStateChange?: (state: CameraState) => void;
@@ -72,6 +74,7 @@ export const LiveCamera: React.FC<LiveCameraProps> = ({
   codeScannerActive = true,
   enablePhoto = false,
   onCodeScanned,
+  codeTypes,
   cameraRef,
   onPermission,
   onStateChange,
@@ -182,7 +185,10 @@ export const LiveCamera: React.FC<LiveCameraProps> = ({
   );
 
   // Stable identity: toggling the codeScanner prop would rebuild the capture session.
-  const codeScanner = useCodeScanner({codeTypes: CODE_TYPES, onCodeScanned: onScanned});
+  const codeScanner = useCodeScanner({
+    codeTypes: codeTypes && codeTypes.length > 0 ? codeTypes : CODE_TYPES,
+    onCodeScanned: onScanned,
+  });
 
   const onStarted = useCallback(() => {
     setRuntimeError(null);

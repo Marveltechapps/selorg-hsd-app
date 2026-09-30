@@ -3,6 +3,7 @@ import {StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Screen, AppText, StickyFooter} from '../../components/common';
+import {SubHeader} from '../../components/headers';
 import {PrimaryButton} from '../../components/buttons';
 import {StatsCard} from '../../components/cards';
 import {PopIn} from '../../components/feedback';
@@ -50,10 +51,9 @@ export const OrderCompleteScreen: React.FC = () => {
     finishToHome();
   };
 
-  const rackLabel = order.rack.slot || order.rack.code || '—';
-
   return (
     <Screen>
+      <SubHeader title="Order complete" onBack={onNext} />
       <View style={[styles.body, contentStyle, isLandscape && styles.bodyLandscape]}>
         <PopIn style={styles.badge}>
           <AppText size={52} color={palette.white}>
@@ -74,7 +74,6 @@ export const OrderCompleteScreen: React.FC = () => {
               label: 'PICK TIME',
               color: palette.green700,
             },
-            {value: rackLabel, label: 'RACK'},
             {value: String(order.units || 0), label: 'UNITS', color: palette.accent},
           ]}
         />

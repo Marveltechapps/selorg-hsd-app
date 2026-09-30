@@ -4,7 +4,7 @@ import device from '../src/store/slices/deviceSlice';
 import pick, {pickActions} from '../src/store/slices/pickSlice';
 import scanner, {scannerActions} from '../src/store/slices/scannerSlice';
 import sim from '../src/store/slices/simSlice';
-import {normalizeScanCode, scanRunner, type ScanSource} from '../src/services/scan/scanRunner';
+import {formatRackLabel, normalizeScanCode, scanRunner, type ScanSource} from '../src/services/scan/scanRunner';
 import {bagApi, itemApi, rackApi} from '../src/services/api';
 import type {HsdOrder, PickItem} from '../src/types';
 
@@ -59,13 +59,24 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+describe('formatRackLabel', () => {
+  it('uses the same id the dashboard prints', () => {
+    expect(formatRackLabel('Rack-A2-Slot1')).toBe('Rack-A2-Slot1');
+    expect(formatRackLabel('RACK-DS-01-A2', 1)).toBe('Rack-A2-Slot1');
+    expect(formatRackLabel('RA2 - S1')).toBe('Rack-A2-Slot1');
+  });
+});
+
 describe('normalizeScanCode', () => {
   it('strips decoder CR/LF and whitespace', () => {
     expect(normalizeScanCode('pick', '  8901234567890\r\n')).toBe('8901234567890');
   });
-  it('upper-cases bag codes only', () => {
+  it('upper-cases bag codes and rack barcodes', () => {
     expect(normalizeScanCode('bag', 'bag-25-m-4471')).toBe('BAG-25-M-4471');
-    expect(normalizeScanCode('rack', 'Rack-D1-Slot3 (Ravi Kumar)')).toBe('Rack-D1-Slot3 (Ravi Kumar)');
+    expect(normalizeScanCode('rack', 'rack-d1-slot3')).toBe('RACK-D1-SLOT3');
+    expect(normalizeScanCode('rack', 'rack-store-a1')).toBe('RACK-STORE-A1');
+    expect(normalizeScanCode('rack', 'ra1 - s1')).toBe('RA1-S1');
+    expect(normalizeScanCode('rack', 'RACK-DS-ADYAR-01-A1')).toBe('RACK-DS-ADYAR-01-A1');
     expect(normalizeScanCode('pick', 'sku-1')).toBe('sku-1');
   });
 });
@@ -87,7 +98,7 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
     expect(navigate).toHaveBeenCalledWith('OrderOverview', {orderId: 'ORD-T1'});
   });
 
-  it('product: every unit is confirmed by POST /scanned-items, then completion', async () => {
+  it('product: every unit is confirmed by POST /scanned-items, then the rack scan', async () => {
     const {store, navigate} = setup();
     itemScan
       .mockResolvedValueOnce({verdict: 'success', item: {id: 'i1', scannedQty: 1}})
@@ -104,7 +115,7 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
     expect(itemScan.mock.calls[0][0]).toMatchObject({barcodeData: 'SKU-1', orderId: 'ORD-T1'});
     expect(store.getState().pick.pickComplete).toBe(true);
     jest.advanceTimersByTime(1000);
-    expect(navigate).toHaveBeenCalledWith('Completion', {orderId: 'ORD-T1'});
+    expect(navigate).toHaveBeenCalledWith('RackScan', {orderId: 'ORD-T1'});
   });
 
   it('rack: validates via POST /racks/scan, completes the order', async () => {
@@ -114,10 +125,10 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
       order: {id: 'ORD-T1', pickTimeSeconds: 120},
     });
 
-    const res = await scanRunner.submitCode('Rack-D1-Slot3 (Ravi Kumar)', 'rack', {source});
+    const res = await scanRunner.submitCode('Rack-D1-Slot3', 'rack', {source});
 
     expect(res.ok).toBe(true);
-    expect(rackScan.mock.calls[0][0]).toEqual({qrCode: 'Rack-D1-Slot3 (Ravi Kumar)', orderId: 'ORD-T1'});
+    expect(rackScan.mock.calls[0][0]).toEqual({qrCode: 'RACK-D1-SLOT3', orderId: 'ORD-T1'});
     expect(store.getState().pick.order.status).toBe('completed');
     expect(store.getState().pick.order.rack.code).toBe('Rack-D1-Slot3');
     jest.advanceTimersByTime(1000);
@@ -142,7 +153,7 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
     const {store, navigate} = setup();
     rackScan.mockRejectedValue({status: 0, code: 'network', message: 'Network unavailable.'});
 
-    const res = await scanRunner.submitCode('Rack-D1-Slot3 (Ravi Kumar)', 'rack', {source});
+    const res = await scanRunner.submitCode('Rack-D1-Slot3', 'rack', {source});
 
     expect(res).toMatchObject({ok: false, title: 'No connection'});
     expect(store.getState().pick.order.status).toBe('received');
@@ -154,7 +165,7 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
   it('backend order-state change is reported, not swallowed', async () => {
     setup();
     rackScan.mockRejectedValue({status: 409, code: 'PHOTO_NOT_VERIFIED', message: 'Proof photo must be verified'});
-    const res = await scanRunner.submitCode('Rack-D1-Slot3 (Ravi Kumar)', 'rack', {source});
+    const res = await scanRunner.submitCode('Rack-D1-Slot3', 'rack', {source});
     expect(res).toMatchObject({ok: false, kind: 'reject', title: expect.stringMatching(/photo/i)});
   });
 
@@ -168,6 +179,34 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
 });
 
 describe('scan guards', () => {
+  it('accepts the compact slot barcode and the store rack barcode', async () => {
+    const {store} = setup();
+    store.dispatch(pickActions.patchRack({code: 'Rack-A1-Slot1', slot: 'A1·S1', rider: 'Ravi'}));
+    rackScan.mockResolvedValue({rack: {code: 'Rack-A1-Slot1', slot: 'A1·S1', rider: 'Ravi'}});
+
+    const slot = await scanRunner.submitCode('RA1 - S1', 'rack', {source: 'manual'});
+    expect(slot.ok).toBe(true);
+    expect(rackScan.mock.calls[0][0].qrCode).toBe('RA1-S1');
+
+    store.dispatch(scannerActions.dismissFeedback());
+    rackScan.mockClear();
+    rackScan.mockResolvedValue({rack: {code: 'Rack-A1-Slot1', slot: 'A1·S1', rider: 'Ravi'}});
+    const storeBarcode = await scanRunner.submitCode('RACK-DS-ADYAR-01-A1', 'rack', {source: 'manual'});
+    expect(storeBarcode.ok).toBe(true);
+    expect(rackScan.mock.calls[0][0].qrCode).toBe('RACK-DS-ADYAR-01-A1');
+  });
+
+  it('lets the picker place the bag on any rack', async () => {
+    const {store} = setup();
+    store.dispatch(
+      pickActions.patchRack({code: 'Rack-A1-Slot2', slot: 'A1·S2', rider: 'Ravi'}),
+    );
+    rackScan.mockResolvedValue({rack: {code: 'Rack-B9-Slot1', slot: 'B9·S1', rider: 'Ravi'}});
+    const res = await scanRunner.submitCode('Rack-B9-Slot1', 'rack', {source: 'manual'});
+    expect(res.ok).toBe(true);
+    expect(rackScan).toHaveBeenCalled();
+  });
+
   it('empty manual input never reaches the API', async () => {
     setup();
     const res = await scanRunner.submitManual('   ', 'bag');
@@ -192,8 +231,8 @@ describe('scan guards', () => {
   it('retry after a lost response reuses the idempotency key', async () => {
     setup();
     rackScan.mockRejectedValue({status: 0, code: 'timeout', message: 'timeout'});
-    await scanRunner.submitCode('Rack-D1-Slot3 (Ravi Kumar)', 'rack', {source: 'manual'});
-    await scanRunner.submitCode('Rack-D1-Slot3 (Ravi Kumar)', 'rack', {source: 'manual'});
+    await scanRunner.submitCode('Rack-D1-Slot3', 'rack', {source: 'manual'});
+    await scanRunner.submitCode('Rack-D1-Slot3', 'rack', {source: 'manual'});
     expect(rackScan.mock.calls[0][1].idempotencyKey).toBe(rackScan.mock.calls[1][1].idempotencyKey);
   });
 
@@ -205,6 +244,24 @@ describe('scan guards', () => {
     await scanRunner.submitCode('SKU-1', 'pick', {source: 'manual'});
     await scanRunner.submitCode('SKU-1', 'pick', {source: 'manual'});
     expect(itemScan.mock.calls[0][1].idempotencyKey).not.toBe(itemScan.mock.calls[1][1].idempotencyKey);
+  });
+
+  it('a finished pick moves to the rack scan instead of stopping on pick complete', async () => {
+    const {store, navigate} = setup();
+    store.dispatch(
+      pickActions.restoreItems([
+        {...ITEMS[0], qty: 1, status: 'scanned', scannedQty: 1},
+        {...ITEMS[1], status: 'scanned', scannedQty: 1},
+      ]),
+    );
+
+    const res = await scanRunner.submitCode('SKU-1', 'pick', {source: 'camera'});
+
+    expect(res.ok).toBe(true);
+    expect(itemScan).not.toHaveBeenCalled();
+    expect(store.getState().scanner.feedback?.title ?? '').not.toBe('Pick complete');
+    jest.advanceTimersByTime(1000);
+    expect(navigate).toHaveBeenCalledWith('RackScan', {orderId: 'ORD-T1'});
   });
 
   it('server duplicate for a fully-scanned line advances instead of looping', async () => {

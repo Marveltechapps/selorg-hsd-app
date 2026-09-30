@@ -2,7 +2,6 @@ export {LoginScreen} from './auth/LoginScreen';
 export {OtpScreen} from './auth/OtpScreen';
 export {HomeScreen} from './home/HomeScreen';
 export {OrderReceivedScreen} from './order/OrderReceivedScreen';
-export {BagScanScreen} from './order/BagScanScreen';
 export {OrderOverviewScreen} from './order/OrderOverviewScreen';
 export {ActivePickScreen} from './order/ActivePickScreen';
 export {CompletionScreen} from './order/CompletionScreen';

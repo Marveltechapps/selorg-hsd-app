@@ -24,8 +24,8 @@ const COPY: Record<ScanScreenKind, {title: string; hint: string; placeholder: st
   },
   rack: {
     title: 'Enter rack code',
-    hint: 'Type the rack label exactly, including the rider name',
-    placeholder: 'Rack-…-Slot… (rider name)',
+    hint: 'Type the rack code printed under the barcode',
+    placeholder: 'Rack-A1-Slot1',
   },
 };
 
@@ -97,6 +97,7 @@ export const ManualEntrySheet: React.FC = () => {
   };
 
   const copy = COPY[screen ?? 'bag'];
+  const hint = copy.hint;
   const canSubmit = !busy && value.trim().length > 0;
 
   return (
@@ -105,7 +106,7 @@ export const ManualEntrySheet: React.FC = () => {
         {copy.title}
       </AppText>
       <AppText size={13} color={palette.inkSecondary} style={styles.hint}>
-        {copy.hint}
+        {hint}
       </AppText>
       <TextInput
         ref={inputRef}
@@ -113,7 +114,7 @@ export const ManualEntrySheet: React.FC = () => {
         onChangeText={onChange}
         placeholder={copy.placeholder}
         placeholderTextColor={palette.inkTertiary}
-        autoCapitalize={screen === 'rack' ? 'none' : 'characters'}
+        autoCapitalize="characters"
         autoCorrect={false}
         autoComplete="off"
         spellCheck={false}

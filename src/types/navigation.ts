@@ -19,7 +19,6 @@ export type OrderFlowParams = {
 export type MainStackParamList = {
   MainTabs: NavigatorScreenParams<MainTabsParamList> | undefined;
   OrderReceived: OrderFlowParams;
-  BagScan: OrderFlowParams;
   OrderOverview: OrderFlowParams;
   ActivePick: OrderFlowParams;
   Completion: OrderFlowParams;

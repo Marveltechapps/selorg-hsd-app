@@ -90,7 +90,6 @@ export const SimulatorPanel: React.FC = () => {
             <SimGroup title="JUMP TO SCREEN">
               <View style={styles.grid2}>
                 <SimButton label="Home" onPress={sim.jumpHome} style={styles.half} />
-                <SimButton label="Bag scan" onPress={sim.jumpBag} style={styles.half} />
                 <SimButton label="Active pick" onPress={sim.jumpPick} style={styles.half} />
                 <SimButton label="Rack scan" onPress={sim.jumpRack} style={styles.half} />
               </View>

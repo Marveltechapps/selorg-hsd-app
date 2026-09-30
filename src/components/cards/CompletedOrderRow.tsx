@@ -41,7 +41,7 @@ export const CompletedOrderRow: React.FC<{order: CompletedOrder}> = ({order}) =>
       {`${order.units} units · ${order.lines} lines`}
     </AppText>
     <AppText size={12} color={palette.inkSecondary}>
-      {`Rack ${order.rackCode || '—'}${order.rider ? ` · Rider ${order.rider}` : ''}`}
+      {order.rider ? `Rider ${order.rider}` : 'Handed over'}
     </AppText>
   </View>
 );

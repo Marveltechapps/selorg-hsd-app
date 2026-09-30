@@ -1,8 +1,9 @@
 import React, {useState} from 'react';
-import {StyleSheet} from 'react-native';
+import {StyleSheet, View} from 'react-native';
 import {useNavigation} from '@react-navigation/native';
 import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Screen, AppText, StickyFooter} from '../../components/common';
+import {SubHeader} from '../../components/headers';
 import {PrimaryButton} from '../../components/buttons';
 import {OrderAssignedCard} from '../../components/cards';
 import {useAppSelector} from '../../store/hooks';
@@ -39,7 +40,18 @@ export const OrderReceivedScreen: React.FC = () => {
   };
 
   return (
-    <Screen padded>
+    <Screen>
+      <SubHeader
+        title="New order"
+        onBack={() => {
+          if (navigation.canGoBack()) {
+            navigation.goBack();
+            return;
+          }
+          navigation.navigate('MainTabs');
+        }}
+      />
+      <View style={styles.body}>
       <AppText preset="eyebrow" color={palette.accent} style={styles.eyebrow}>
         ● NEW ORDER ASSIGNED
       </AppText>
@@ -58,11 +70,13 @@ export const OrderReceivedScreen: React.FC = () => {
           testID="received-accept"
         />
       </StickyFooter>
+      </View>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
+  body: {flex: 1, paddingHorizontal: 20, paddingTop: 16},
   eyebrow: {marginBottom: 14},
   error: {marginTop: 12},
   footer: {

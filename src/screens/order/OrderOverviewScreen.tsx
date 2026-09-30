@@ -63,7 +63,7 @@ export const OrderOverviewScreen: React.FC = () => {
               <BagLinkedChip text={`${order.bag.code} · ${order.bag.size} linked to order`} />
             ) : (
               <AppText size={13} color={palette.inkSecondary}>
-                Walk the locations in order. The container is scanned after the pick.
+                Walk the locations in order, then hand the order to packing.
               </AppText>
             )}
             <AppText size={13} weight="800" color={palette.inkSecondary} style={styles.label}>
@@ -72,7 +72,7 @@ export const OrderOverviewScreen: React.FC = () => {
           </View>
         }
         renderItem={({item}) => (
-          <PickListRow name={item.name} meta={item.meta} bin={item.bin} qty={item.qty} />
+          <PickListRow name={item.name} meta={item.meta} bin={item.bin} qty={item.qty} imageUrl={item.imageUrl} />
         )}
       />
       <StickyFooter>

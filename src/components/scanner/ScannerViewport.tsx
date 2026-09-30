@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import {AppText} from '../common/AppText';
 import {LiveCamera, type CameraState} from '../camera/LiveCamera';
+import type {CodeType} from 'react-native-vision-camera';
 import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius, fontFamily, keyframes} from '../../theme';
 
@@ -27,6 +28,8 @@ interface ScannerViewportProps {
   codeScannerActive?: boolean;
   onCodeScanned?: (value: string, type?: string) => void;
   onCameraState?: (state: CameraState) => void;
+  /** Symbologies the camera should decode. Rack handover uses linear barcodes only. */
+  codeTypes?: CodeType[];
 }
 
 export const ScannerViewport: React.FC<ScannerViewportProps> = ({
@@ -42,6 +45,7 @@ export const ScannerViewport: React.FC<ScannerViewportProps> = ({
   codeScannerActive = true,
   onCodeScanned,
   onCameraState,
+  codeTypes,
 }) => {
   const {isLandscape, isCompactHeight, height} = useResponsiveLayout();
   const laser = useRef(new Animated.Value(0)).current;
@@ -113,6 +117,7 @@ export const ScannerViewport: React.FC<ScannerViewportProps> = ({
           codeScannerActive={codeScannerActive}
           onCodeScanned={onCodeScanned}
           onStateChange={onCameraState}
+          codeTypes={codeTypes}
         />
       ) : null}
 

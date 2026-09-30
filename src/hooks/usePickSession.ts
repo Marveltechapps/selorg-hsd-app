@@ -64,7 +64,7 @@ export function usePickSession() {
   }, [dispatch, pick.order.id]);
 
   /**
-   * Confirm the pick summary before the container scan.
+   * Confirm the pick summary before handover.
    * Handover is what marks the order completed.
    */
   const confirmToPhoto = useCallback(async () => {

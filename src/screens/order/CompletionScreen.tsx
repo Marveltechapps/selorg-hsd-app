@@ -28,6 +28,16 @@ export const CompletionScreen: React.FC = () => {
   const {contentStyle} = useResponsiveLayout();
   useRequireActiveOrder('Completion');
 
+  const goBack = () => {
+    if (confirming) {
+      return;
+    }
+    allowLeave();
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    }
+  };
+
   const onConfirm = async () => {
     if (confirming) {
       return;
@@ -36,7 +46,7 @@ export const CompletionScreen: React.FC = () => {
     try {
       await confirmToPhoto();
       allowLeave();
-      navigation.navigate('BagScan', {orderId: order.id});
+      navigation.navigate('RackScan', {orderId: order.id});
     } catch {
       // Error is shown below
     } finally {
@@ -47,8 +57,9 @@ export const CompletionScreen: React.FC = () => {
   return (
     <Screen constrain={false}>
       <SuccessHeader
+        onBack={goBack}
         title="✅ PICK SUMMARY"
-        subtitle={`${order.id} · ${order.units} units · confirm before the container`}
+        subtitle={`${order.id} · ${order.units} units · confirm before handover`}
       />
       <FlatList
         style={styles.list}
@@ -65,7 +76,7 @@ export const CompletionScreen: React.FC = () => {
             </AppText>
           ) : null}
           <PrimaryButton
-            label={confirming ? 'CONFIRMING…' : 'CONFIRM → ASSIGN CONTAINER'}
+            label={confirming ? 'CONFIRMING…' : 'CONFIRM → HANDOVER'}
             size="lg"
             disabled={confirming}
             onPress={onConfirm}

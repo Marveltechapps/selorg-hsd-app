@@ -1,5 +1,7 @@
 import React from 'react';
 import {StyleSheet, View} from 'react-native';
+import {useNavigation} from '@react-navigation/native';
+import type {NativeStackNavigationProp} from '@react-navigation/native-stack';
 import {Screen, AppText, StickyFooter} from '../../components/common';
 import {SuccessHeader} from '../../components/headers';
 import {PrimaryButton} from '../../components/buttons';
@@ -10,19 +12,17 @@ import {useRequireActiveOrder} from '../../hooks/useRequireActiveOrder';
 import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {useAppSelector} from '../../store/hooks';
 import {selectModeLabel} from '../../store/selectors';
-import {config} from '../../config/config';
 import {palette} from '../../theme';
+import type {CodeType} from 'react-native-vision-camera';
+import type {MainStackParamList} from '../../types';
 
-function dummyRackLabel(orderId: string): string {
-  let hash = 0;
-  const id = String(orderId || 'ORD');
-  for (let i = 0; i < id.length; i += 1) {
-    hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  }
-  return `Rack-D1-Slot${(hash % 48) + 1} (Ravi Kumar)`;
-}
+type Nav = NativeStackNavigationProp<MainStackParamList>;
+
+/** Linear barcodes only. Rack labels are CODE128, not QR. */
+const RACK_BARCODE_TYPES: CodeType[] = ['code-128', 'code-39', 'code-93'];
 
 export const RackScanScreen: React.FC = () => {
+  const navigation = useNavigation<Nav>();
   const order = useAppSelector(s => s.pick.order);
   const modeLabel = useAppSelector(selectModeLabel);
   const {
@@ -39,8 +39,18 @@ export const RackScanScreen: React.FC = () => {
     codeScannerActive,
   } = useScanner('rack');
   const {isLandscape, isCompactHeight, contentStyle} = useResponsiveLayout();
-  useLockHardwareBack();
+  const {allowLeave} = useLockHardwareBack();
   useRequireActiveOrder('RackScan');
+
+  const goBack = () => {
+    if (processing) {
+      return;
+    }
+    allowLeave();
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    }
+  };
 
   const titleBlock = (
     <View style={styles.titleBlock}>
@@ -48,13 +58,7 @@ export const RackScanScreen: React.FC = () => {
         Handover to packing
       </AppText>
       <AppText size={13} color={palette.inkSecondary} style={styles.sub}>
-        {config.USE_DUMMY_QR
-          ? `Dummy QR · ${
-              order.rack.code
-                ? `${order.rack.code} (${order.rack.rider || 'Ravi Kumar'})`
-                : dummyRackLabel(order.id)
-            }`
-          : `Scan the packing station · ${order.rack.code || order.bag.code || order.id}`}
+        Scan a rack barcode and place the bag there
       </AppText>
     </View>
   );
@@ -78,8 +82,9 @@ export const RackScanScreen: React.FC = () => {
     <Screen constrain={false}>
       <SuccessHeader
         compact
+        onBack={goBack}
         title="✅ READY TO HAND OVER"
-        subtitle={`📦 ${order.id} · ${order.bag.code || 'container linked'}`}
+        subtitle={`📦 ${order.id}${order.bag.code ? ` · ${order.bag.code}` : ''}`}
       />
       {isLandscape ? (
         <View style={[styles.landscape, contentStyle]}>
@@ -88,8 +93,9 @@ export const RackScanScreen: React.FC = () => {
             <ScannerViewport
               scanning={scanning}
               onPress={pull}
-              scanningLabel="SCANNING RACK QR…"
-              idleLabel="Align rack QR · tap to scan"
+              scanningLabel="SCANNING RACK BARCODE…"
+              idleLabel="Align rack barcode · tap to scan"
+              codeTypes={RACK_BARCODE_TYPES}
               onCodeScanned={onCodeScanned}
               onCameraState={onCameraState}
               codeScannerActive={codeScannerActive}
@@ -110,8 +116,9 @@ export const RackScanScreen: React.FC = () => {
             <ScannerViewport
               scanning={scanning}
               onPress={pull}
-              scanningLabel="SCANNING RACK QR…"
-              idleLabel="Align rack QR · tap to scan"
+              scanningLabel="SCANNING RACK BARCODE…"
+              idleLabel="Align rack barcode · tap to scan"
+              codeTypes={RACK_BARCODE_TYPES}
               onCodeScanned={onCodeScanned}
               onCameraState={onCameraState}
               codeScannerActive={codeScannerActive}

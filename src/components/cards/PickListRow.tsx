@@ -1,5 +1,5 @@
 import React from 'react';
-import {StyleSheet, View} from 'react-native';
+import {Image, StyleSheet, View} from 'react-native';
 import {AppText} from '../common/AppText';
 import {HatchThumbnail} from '../scanner/HatchThumbnail';
 import {palette, radius, fontFamily} from '../../theme';
@@ -9,11 +9,16 @@ interface PickListRowProps {
   meta: string;
   bin: string;
   qty: number;
+  imageUrl?: string;
 }
 
-export const PickListRow: React.FC<PickListRowProps> = ({name, meta, bin, qty}) => (
+export const PickListRow: React.FC<PickListRowProps> = ({name, meta, bin, qty, imageUrl}) => (
   <View style={styles.row}>
-    <HatchThumbnail size={44} />
+    {imageUrl ? (
+      <Image source={{uri: imageUrl}} style={styles.photo} resizeMode="cover" />
+    ) : (
+      <HatchThumbnail size={44} />
+    )}
     <View style={styles.mid}>
       <AppText size={14} weight="700" numberOfLines={1}>
         {name}
@@ -45,6 +50,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
+  photo: {width: 44, height: 44, borderRadius: radius.md, backgroundColor: palette.hatchLight},
   mid: {flex: 1, minWidth: 0},
   meta: {marginTop: 2},
   end: {alignItems: 'flex-end'},

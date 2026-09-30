@@ -9,8 +9,8 @@ export const SEED = {
   bagSize: '25L Medium',
   rackCode: 'Rack-D1-Slot3',
   rider: 'Ravi Kumar',
-  /** Full rack QR accepted by POST /racks/scan */
-  rackQr: 'Rack-D1-Slot3 (Ravi Kumar)',
+  /** Slot barcode accepted by POST /racks/scan */
+  rackQr: 'Rack-D1-Slot3',
 } as const;
 
 export const STORAGE_KEYS = {

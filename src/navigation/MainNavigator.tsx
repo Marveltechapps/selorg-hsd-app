@@ -3,7 +3,6 @@ import {createNativeStackNavigator} from '@react-navigation/native-stack';
 import {BottomTabNavigator} from './BottomTabNavigator';
 import {
   OrderReceivedScreen,
-  BagScanScreen,
   OrderOverviewScreen,
   ActivePickScreen,
   CompletionScreen,
@@ -23,7 +22,6 @@ export const MainNavigator: React.FC = () => (
   <Stack.Navigator screenOptions={{headerShown: false, animation: 'slide_from_right'}}>
     <Stack.Screen name="MainTabs" component={BottomTabNavigator} />
     <Stack.Screen name="OrderReceived" component={OrderReceivedScreen} />
-    <Stack.Screen name="BagScan" component={BagScanScreen} />
     <Stack.Screen name="OrderOverview" component={OrderOverviewScreen} />
     <Stack.Screen name="ActivePick" component={ActivePickScreen} />
     <Stack.Screen

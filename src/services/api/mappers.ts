@@ -242,13 +242,17 @@ export function mapHhdScanMessage(code?: string, fallback?: string): string {
 }
 
 export function mapPickItem(raw: Record<string, unknown>): PickItem {
-  const sku = String(raw.itemCode ?? raw.sku ?? '');
-  const crate = String(raw.crate ?? sku);
+  const sku = String(raw.sku ?? raw.itemCode ?? '');
+  const barcode = String(raw.barcode ?? '').trim();
+  const crate = String(raw.crate ?? '');
+  const imageUrl = String(raw.imageUrl ?? raw.image ?? '').trim();
   return {
     id: String(raw.id ?? ''),
     name: String(raw.name ?? 'Item'),
-    crate,
+    crate: crate || sku,
     sku: sku || crate,
+    barcode: barcode || undefined,
+    imageUrl: imageUrl || undefined,
     gram: String(raw.gram ?? raw.packSize ?? '—'),
     mrp: formatMrp(raw.mrp),
     expiry: formatExpiryShort((raw.expiry as string | null) ?? (raw.expiryDate as string | null)),

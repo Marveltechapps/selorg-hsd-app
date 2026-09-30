@@ -21,6 +21,9 @@ export interface PickItem {
   name: string;
   crate: string;
   sku?: string;
+  /** Printed barcode the scanner must match for this line. */
+  barcode?: string;
+  imageUrl?: string;
   gram: string;
   mrp: string;
   expiry: string;

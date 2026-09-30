@@ -103,8 +103,7 @@ const CONTROL_CHARS = /[\u0000-\u001F\u007F]/g;
 
 /**
  * Single normalisation step for every scan source (camera decode and manual entry).
- * Case is preserved: backends match item codes case-insensitively, but rack QR
- * rider names are stored exactly as sent.
+ * Case is preserved here. Rack barcodes are upper-cased later in the scan runner.
  */
 export function normalizeScanCode(raw: string | null | undefined): string {
   return String(raw ?? '')

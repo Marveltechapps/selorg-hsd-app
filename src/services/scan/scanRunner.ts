@@ -23,8 +23,6 @@ export type ScanOutcome =
 
 export const routeToScanKind = (route?: string): ScanScreenKind | null => {
   switch (route) {
-    case 'BagScan':
-      return 'bag';
     case 'ActivePick':
       return 'pick';
     case 'RackScan':
@@ -37,19 +35,43 @@ export const routeToScanKind = (route?: string): ScanScreenKind | null => {
 /**
  * Normalisation shared by camera and manual codes.
  * Decoders and HID scanners can append CR/LF or other control characters.
- * Bag identities are stored verbatim server-side and printed upper-case, so they are
- * upper-cased; item matching is case-insensitive server-side and rack payloads carry a
- * mixed-case rider name, so both are left as-is.
+ * Bag identities and rack barcodes are printed upper-case, so they are upper-cased.
+ * Item matching is case-insensitive server-side, so item codes are left as-is.
  */
+/** Same rack id the dashboard barcode encodes: Rack-A2-Slot1. */
+export function formatRackLabel(raw: string | null | undefined, slot?: number): string {
+  const text = String(raw ?? '').trim();
+  if (!text) return '';
+  const fromCode = text.match(/^Rack-([A-Z0-9]+)-Slot(\d+)$/i);
+  if (fromCode) return `Rack-${fromCode[1].toUpperCase()}-Slot${parseInt(fromCode[2], 10)}`;
+  const display = text.match(/^R([A-Z0-9]+)\s*-\s*S(\d+)$/i);
+  if (display) return `Rack-${display[1].toUpperCase()}-Slot${parseInt(display[2], 10)}`;
+  const staging = text.match(/^RACK-.+-([A-Z0-9]+)$/i);
+  const identifier = staging?.[1] ?? (/^[A-Z0-9]+$/i.test(text) ? text : '');
+  if (identifier) {
+    const id = identifier.toUpperCase();
+    const slotNo = slot && slot > 0 ? slot : 1;
+    return `Rack-${id}-Slot${slotNo}`;
+  }
+  return text;
+}
+
 export function normalizeScanCode(screen: ScanScreenKind, raw: string): string {
   // eslint-disable-next-line no-control-regex
   const trimmed = String(raw ?? '').replace(/^[\s\u0000-\u001F\u007F]+|[\s\u0000-\u001F\u007F]+$/g, '');
-  return screen === 'bag' ? trimmed.toUpperCase() : trimmed;
+  if (screen === 'bag') return trimmed.toUpperCase();
+  if (screen === 'rack') {
+    const upper = trimmed.toUpperCase();
+    const display = upper.match(/^R([A-Z0-9]+)\s*-\s*S(\d+)$/);
+    if (display) return `R${display[1]}-S${parseInt(display[2], 10)}`;
+    return upper;
+  }
+  return trimmed;
 }
 
 function itemMatchesCode(item: PickItem, code: string): boolean {
   const c = code.toLowerCase();
-  return [item.sku, item.crate].some(v => !!v && v.trim().toLowerCase() === c);
+  return [item.barcode, item.sku, item.crate].some(v => !!v && v.trim().toLowerCase() === c);
 }
 
 /**
@@ -83,45 +105,16 @@ function checkPickSequence(
   };
 }
 
-const RACK_QR_PATTERN = /^Rack-([A-Z0-9]+)-Slot(\d+)\s*\(([^)]+)\)$/i;
-
-function normalizeRackCode(raw: string): string {
-  const m = raw.trim().match(/^Rack-([A-Z0-9]+)-Slot(\d+)$/i);
-  return m ? `RACK-${m[1].toUpperCase()}-SLOT${parseInt(m[2], 10)}` : raw.trim().toUpperCase();
-}
-
-function normalizeName(raw: string): string {
-  return raw.trim().replace(/\s+/g, ' ').toLowerCase();
-}
-
 /**
  * Mirrors the server rack guard so an obviously wrong rack is caught before the
  * handover request. Unparseable codes are left to the server's INVALID_RACK_QR.
  */
 function checkRackForOrder(
-  rack: Rack,
-  code: string,
+  _rack: Rack,
+  _code: string,
 ): {kind: ScanKind; title: string; message: string} | null {
-  const m = code.match(RACK_QR_PATTERN);
-  if (!m) {
-    return null;
-  }
-  const scannedCode = `Rack-${m[1]}-Slot${m[2]}`;
-  const scannedRider = m[3];
-  if (rack.code && normalizeRackCode(rack.code) !== normalizeRackCode(scannedCode)) {
-    return {
-      kind: 'reject',
-      title: 'Wrong rack',
-      message: `This order goes to ${rack.code}, not ${scannedCode}.`,
-    };
-  }
-  if (rack.rider && normalizeName(rack.rider) !== normalizeName(scannedRider)) {
-    return {
-      kind: 'reject',
-      title: 'Wrong rider',
-      message: `This order is for ${rack.rider}, not ${scannedRider.trim()}.`,
-    };
-  }
+  // The picker chooses any open rack. The rack number is sent to the rider
+  // only after this scan places the bag.
   return null;
 }
 
@@ -151,10 +144,10 @@ function scanIdempotencyKey(
   return `${screen}:${orderId}:${codeKey}`.slice(0, 200);
 }
 
-/** Known-good codes the live HHD parsers accept (and SEED fallbacks). */
-function dummyRackQrForOrder(orderId: string, target?: Rack): string {
+/** Known-good rack barcodes the live HHD parser accepts (and SEED fallbacks). */
+function dummyRackBarcodeForOrder(orderId: string, target?: Rack): string {
   if (target?.code) {
-    return `${target.code} (${target.rider || SEED.rider})`;
+    return target.code;
   }
   // Always-same SEED rack gets stuck as RACK_OCCUPIED after the first completed order.
   // Derive a stable slot (1–48) from the order id so retries on the same order still match.
@@ -164,7 +157,7 @@ function dummyRackQrForOrder(orderId: string, target?: Rack): string {
     hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
   }
   const slot = (hash % 48) + 1;
-  return `Rack-D1-Slot${slot} (${SEED.rider})`;
+  return `Rack-D1-Slot${slot}`;
 }
 
 function dummyCodeFor(
@@ -176,10 +169,10 @@ function dummyCodeFor(
     return SEED.bagCode;
   }
   if (screen === 'rack') {
-    return dummyRackQrForOrder(state.pick.order.id, state.pick.order.rack);
+    return dummyRackBarcodeForOrder(state.pick.order.id, state.pick.order.rack);
   }
   const item = state.pick.items[state.pick.itemIndex];
-  return item?.sku || item?.crate || scanned || SEED.orderId;
+  return item?.barcode || item?.sku || item?.crate || scanned || SEED.orderId;
 }
 
 interface RunnerDeps {
@@ -364,9 +357,9 @@ class ScanRunner {
     if (screen === 'bag') {
       value = order.bag.code || SEED.bagCode;
     } else if (screen === 'rack') {
-      value = dummyRackQrForOrder(order.id, order.rack);
+      value = dummyRackBarcodeForOrder(order.id, order.rack);
     } else {
-      value = item?.sku || item?.crate || '';
+      value = item?.barcode || item?.sku || item?.crate || '';
     }
     if (!value) {
       this.showFeedback('error', FEEDBACK.error.title, FEEDBACK.error.detail);
@@ -431,12 +424,18 @@ class ScanRunner {
     let item: PickItem | undefined;
     if (screen === 'pick') {
       item = state.pick.items[state.pick.itemIndex];
-      if (!item || state.pick.pickComplete) {
+      if (state.pick.pickComplete) {
+        // Every line is already in the bag. Another barcode must not stop on
+        // "Pick complete" — the operator still has to scan the rack.
+        this.scheduleRackScan();
+        return {ok: true};
+      }
+      if (!item) {
         return this.fail(
           source,
-          'duplicate',
-          'Pick complete',
-          'All items are picked. Continue to completion.',
+          'error',
+          'No item to scan',
+          'Reload the order from Home and try again.',
         );
       }
       const issue = checkPickSequence(state.pick.items, state.pick.itemIndex, code);
@@ -541,7 +540,7 @@ class ScanRunner {
         {idempotencyKey: args.idempotencyKey},
       )) as Rack & {rack?: Rack; order?: {pickTimeSeconds?: number; id?: string}};
       const rack = payload.rack ?? payload;
-      this.showFeedback('success', 'Handed to packing', `${rack.code || args.code}`);
+      this.showFeedback('success', 'Bag placed', 'The rider can collect it from this rack');
       d.dispatch(pickActions.setOrderStatus('completed'));
       if (rack.code) {
         d.dispatch(
@@ -627,9 +626,17 @@ class ScanRunner {
     return {ok: true};
   }
 
+  /** Last barcode is in. Next step is the rack scan, which is what completes the order. */
+  private scheduleRackScan() {
+    if (this.navTimer) {
+      return;
+    }
+    this.navTimer = setTimeout(() => this.go('RackScan'), timings.lastItemToCompletion);
+  }
+
   private advanceIfPickComplete() {
     if (this.deps?.getState().pick.pickComplete) {
-      this.navTimer = setTimeout(() => this.go('Completion'), timings.lastItemToCompletion);
+      this.scheduleRackScan();
     }
   }
 

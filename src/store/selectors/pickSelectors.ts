@@ -34,9 +34,10 @@ export const selectOverviewItems = createSelector([selectItems], items =>
   items.map(it => ({
     id: it.id,
     name: it.name,
-    meta: `${it.gram} · ${it.mrp}`,
+    meta: `${it.gram} · ${it.mrp}${it.barcode ? ` · ${it.barcode}` : ''}`,
     bin: it.bin,
     qty: it.qty,
+    imageUrl: it.imageUrl,
   })),
 );
 
