@@ -1,7 +1,6 @@
 import React, {useCallback, useState} from 'react';
 import {FlatList, StyleSheet, View} from 'react-native';
-import {useFocusEffect, useNavigation} from '@react-navigation/native';
-import type {BottomTabNavigationProp} from '@react-navigation/bottom-tabs';
+import {useFocusEffect} from '@react-navigation/native';
 import {Screen, AppText} from '../../components/common';
 import {SubHeader} from '../../components/headers';
 import {TaskRow} from '../../components/cards';
@@ -10,7 +9,7 @@ import {SecondaryButton, SegmentedControl} from '../../components/buttons';
 import {useCompletedOrders, useTasks} from '../../hooks';
 import {formatClock} from '../../utils/dateUtils';
 import {palette, radius} from '../../theme';
-import type {CompletedOrder, MainTabsParamList} from '../../types';
+import type {CompletedOrder} from '../../types';
 
 type Tab = 'checklist' | 'completed';
 
@@ -73,7 +72,7 @@ const CompletedOrderRow: React.FC<{order: CompletedOrder}> = ({order}) => {
 };
 
 const CompletedOrdersList: React.FC = () => {
-  const {orders, status, load, loadMore} = useCompletedOrders();
+  const {orders, status, load, loadMore, loadMoreError} = useCompletedOrders();
 
   useFocusEffect(
     useCallback(() => {
@@ -98,6 +97,20 @@ const CompletedOrdersList: React.FC = () => {
       renderItem={({item}) => <CompletedOrderRow order={item} />}
       onEndReached={() => void loadMore()}
       onEndReachedThreshold={0.4}
+      ListFooterComponent={
+        loadMoreError ? (
+          <View style={styles.toggleFail}>
+            <AppText size={12} color={palette.danger}>
+              Could not load more orders.
+            </AppText>
+            <SecondaryButton
+              label="RETRY"
+              onPress={() => void loadMore()}
+              testID="completed-load-more-retry"
+            />
+          </View>
+        ) : null
+      }
       contentContainerStyle={styles.list}
       showsVerticalScrollIndicator={false}
     />
@@ -105,7 +118,6 @@ const CompletedOrdersList: React.FC = () => {
 };
 
 export const TasksScreen: React.FC = () => {
-  const navigation = useNavigation<BottomTabNavigationProp<MainTabsParamList>>();
   const [tab, setTab] = useState<Tab>('checklist');
   const {
     tasks,
@@ -119,7 +131,7 @@ export const TasksScreen: React.FC = () => {
 
   return (
     <>
-    <SubHeader title="Tasks" onBack={() => navigation.navigate('Home')} />
+    <SubHeader title="Tasks" />
     <Screen padded>
       <AppText preset="h3" style={styles.title}>
         Tasks
@@ -131,6 +143,8 @@ export const TasksScreen: React.FC = () => {
         <LoadingState label="Loading tasks…" />
       ) : status === 'error' && tasks.length === 0 ? (
         <ErrorState message="Could not load tasks." onRetry={load} />
+      ) : tasks.length === 0 ? (
+        <EmptyState title="NO TASKS TODAY" subtitle="Your checklist for this shift will appear here" />
       ) : (
         <>
           {toggleError ? (

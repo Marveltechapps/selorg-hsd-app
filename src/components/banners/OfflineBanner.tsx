@@ -13,7 +13,7 @@ export const OfflineBanner: React.FC = () => {
   return (
     <View style={styles.banner}>
       <AppText size={12} weight="700" color={palette.warningDeep} align="center">
-        Working offline · scans are queued and replay when back online
+        Working offline · item scans are queued and replay when back online
       </AppText>
     </View>
   );

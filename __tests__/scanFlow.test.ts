@@ -98,7 +98,7 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
     expect(navigate).toHaveBeenCalledWith('OrderOverview', {orderId: 'ORD-T1'});
   });
 
-  it('product: every unit is confirmed by POST /scanned-items, then the rack scan', async () => {
+  it('product: every unit is confirmed by POST /scanned-items, then the pick summary', async () => {
     const {store, navigate} = setup();
     itemScan
       .mockResolvedValueOnce({verdict: 'success', item: {id: 'i1', scannedQty: 1}})
@@ -115,7 +115,7 @@ describe.each<ScanSource>(['camera', 'manual'])('%s path uses the same validatio
     expect(itemScan.mock.calls[0][0]).toMatchObject({barcodeData: 'SKU-1', orderId: 'ORD-T1'});
     expect(store.getState().pick.pickComplete).toBe(true);
     jest.advanceTimersByTime(1000);
-    expect(navigate).toHaveBeenCalledWith('RackScan', {orderId: 'ORD-T1'});
+    expect(navigate).toHaveBeenCalledWith('Completion', {orderId: 'ORD-T1'});
   });
 
   it('rack: validates via POST /racks/scan, completes the order', async () => {
@@ -246,7 +246,7 @@ describe('scan guards', () => {
     expect(itemScan.mock.calls[0][1].idempotencyKey).not.toBe(itemScan.mock.calls[1][1].idempotencyKey);
   });
 
-  it('a finished pick moves to the rack scan instead of stopping on pick complete', async () => {
+  it('a finished pick moves to the pick summary instead of stopping on pick complete', async () => {
     const {store, navigate} = setup();
     store.dispatch(
       pickActions.restoreItems([
@@ -261,7 +261,7 @@ describe('scan guards', () => {
     expect(itemScan).not.toHaveBeenCalled();
     expect(store.getState().scanner.feedback?.title ?? '').not.toBe('Pick complete');
     jest.advanceTimersByTime(1000);
-    expect(navigate).toHaveBeenCalledWith('RackScan', {orderId: 'ORD-T1'});
+    expect(navigate).toHaveBeenCalledWith('Completion', {orderId: 'ORD-T1'});
   });
 
   it('server duplicate for a fully-scanned line advances instead of looping', async () => {

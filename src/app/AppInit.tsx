@@ -1,4 +1,4 @@
-import React, {useEffect} from 'react';
+import React, {useEffect, useRef} from 'react';
 import NetInfo from '@react-native-community/netinfo';
 import {useAuth} from '../hooks';
 import {useAppDispatch, useAppSelector} from '../store/hooks';
@@ -8,7 +8,10 @@ import {storageService} from '../services/storage/storageService';
 import {STORAGE_KEYS} from '../constants/config';
 import {deviceApi} from '../services/api';
 import {loadPendingScans, replayPendingScans} from '../services/scan/offlineQueue';
+import {readBatteryLevel} from '../services/device/battery';
 import {config} from '../config/config';
+
+const BATTERY_POLL_MS = 60_000;
 
 /** Runs launch-time bootstrap + heartbeat + network/offline replay. Renders nothing. */
 export const AppInit: React.FC = () => {
@@ -17,6 +20,8 @@ export const AppInit: React.FC = () => {
   const authed = useAppSelector(s => s.auth.status === 'authenticated');
   const deviceId = useAppSelector(s => s.auth.operator?.deviceId);
   const battery = useAppSelector(s => s.device.battery);
+  const batteryRef = useRef(battery);
+  batteryRef.current = battery;
 
   useEffect(() => {
     bootstrap();
@@ -60,6 +65,23 @@ export const AppInit: React.FC = () => {
   }, [authed, dispatch]);
 
   useEffect(() => {
+    let cancelled = false;
+    const poll = () => {
+      readBatteryLevel().then(level => {
+        if (!cancelled && level != null) {
+          dispatch(deviceActions.setBattery(level));
+        }
+      });
+    };
+    poll();
+    const iv = setInterval(poll, BATTERY_POLL_MS);
+    return () => {
+      cancelled = true;
+      clearInterval(iv);
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
     if (!authed) {
       return;
     }
@@ -67,14 +89,14 @@ export const AppInit: React.FC = () => {
       deviceApi
         .heartbeat({
           deviceId: deviceId && deviceId !== 'N/A' ? deviceId : undefined,
-          batteryLevel: battery,
+          batteryLevel: batteryRef.current,
         })
         .catch(() => {});
     };
     sendHeartbeat();
     const iv = setInterval(sendHeartbeat, config.HEARTBEAT_INTERVAL_MS);
     return () => clearInterval(iv);
-  }, [authed, deviceId, battery]);
+  }, [authed, deviceId]);
 
   return null;
 };

@@ -5,6 +5,7 @@ import {AppText} from '../common/AppText';
 import {PrimaryButton, SecondaryButton} from '../buttons';
 import {TextField} from '../inputs';
 import {pickApi} from '../../services/api';
+import {scanRunner} from '../../services/scan/scanRunner';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {pickActions} from '../../store/slices/pickSlice';
 import {selectCurrentItem} from '../../store/selectors';
@@ -105,8 +106,10 @@ export const ReportIssueSheet: React.FC<ReportIssueSheetProps> = ({visible, onDi
           ? `Use alternate bin ${result.binId}`
           : 'Issue reported. Skip this item.';
       setSuccess(next);
-      if (result.nextAction !== 'ALTERNATE_BIN') {
-        dispatch(pickActions.markNotFound());
+      if (result.nextAction === 'ALTERNATE_BIN' && result.binId) {
+        dispatch(pickActions.patchCurrentItemBin(result.binId));
+      } else {
+        scanRunner.resolveLineFromIssue();
       }
       setTimeout(() => {
         onDismiss();

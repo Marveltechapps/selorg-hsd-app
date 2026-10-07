@@ -63,13 +63,28 @@ const DEV_API_PORT = envPort || '3333';
  * Loopback only works while `adb reverse tcp:3333` is active, and reinstalls /
  * ADB reconnects drop it. On a network failure the client switches to the LAN host.
  */
+export type AppMode = 'development' | 'production';
+
+/** 'production' hits the live API from a debug build; 'development' keeps local hosts in release. */
+const APP_MODE_OVERRIDE: AppMode | '' = '';
+
+export const APP_MODE: AppMode = APP_MODE_OVERRIDE || (__DEV__ ? 'development' : 'production');
+export const IS_PRODUCTION = APP_MODE === 'production';
+
+/** Same selorg-service origin the Picker app uses in release builds. */
+export const PROD_API_ORIGIN = 'https://api.selorg.com';
+
 let activeApiHost = DEV_API_HOST;
 const fallbackApiHost =
-  Platform.OS === 'android' && isLoopbackHost(DEV_API_HOST) ? LAN_FALLBACK_HOST : null;
+  !IS_PRODUCTION && Platform.OS === 'android' && isLoopbackHost(DEV_API_HOST)
+    ? LAN_FALLBACK_HOST
+    : null;
+
+const devOrigin = () => `http://${activeApiHost}:${DEV_API_PORT}`;
 
 export const apiHost = {
-  baseUrl: () => `http://${activeApiHost}:${DEV_API_PORT}/api/v1/hhd`,
-  wsUrl: () => `http://${activeApiHost}:${DEV_API_PORT}`,
+  baseUrl: () => `${IS_PRODUCTION ? PROD_API_ORIGIN : devOrigin()}/api/v1/hhd`,
+  wsUrl: () => (IS_PRODUCTION ? PROD_API_ORIGIN : devOrigin()),
   /** Returns true when the host changed and the request should be retried. */
   useFallback: (): boolean => {
     if (!fallbackApiHost || activeApiHost === fallbackApiHost) {

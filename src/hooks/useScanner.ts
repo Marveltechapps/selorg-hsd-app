@@ -142,6 +142,7 @@ export function useScanner(screen: ScanScreenKind) {
     [screen],
   );
   const notFound = useCallback(() => scanRunner.notFound(), []);
+  const undoUnit = useCallback(() => scanRunner.undoUnit(), []);
   const submitManual = useCallback(
     (value: string) => scanRunner.submitManual(value, screen),
     [screen],
@@ -179,6 +180,7 @@ export function useScanner(screen: ScanScreenKind) {
       pull,
       runKind,
       notFound,
+      undoUnit,
       submitManual,
       openManual,
       toggleTorch,
@@ -199,6 +201,7 @@ export function useScanner(screen: ScanScreenKind) {
       pull,
       runKind,
       notFound,
+      undoUnit,
       submitManual,
       openManual,
       toggleTorch,

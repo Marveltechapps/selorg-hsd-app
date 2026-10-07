@@ -150,6 +150,20 @@ const pickSlice = createSlice({
     markNotFound(state) {
       completeCurrentLine(state, 'not_found');
     },
+    patchCurrentItemBin(state, action: PayloadAction<string>) {
+      const item = state.items[state.itemIndex];
+      if (item) {
+        state.items[state.itemIndex] = {...item, bin: action.payload};
+      }
+    },
+    /** Undo one miscounted unit on the open line (server already decremented). */
+    undoScan(state) {
+      if (!state.items[state.itemIndex] || state.scannedCount <= 0) {
+        return;
+      }
+      state.scannedCount -= 1;
+      state.scannedUnits = Math.max(0, state.scannedUnits - 1);
+    },
     capturePhoto(state, action: PayloadAction<{uri: string}>) {
       state.photoTaken = true;
       state.photoUri = action.payload.uri;

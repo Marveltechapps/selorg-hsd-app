@@ -11,6 +11,8 @@ export {userApi} from './userApi';
 export {dashboardApi} from './dashboardApi';
 export {pickApi} from './pickApi';
 export {availabilityApi} from './availabilityApi';
+export {notificationApi} from './notificationApi';
+export type {HsdNotification, HsdNotificationType} from './notificationApi';
 export type {DashboardData, DashboardStatistics, DashboardShift} from './dashboardApi';
 export type {UserProfile, UserEmployment, UserContract, LinkedPickerProfile} from './userApi';
 export type {ReportPickIssueParams, ReportPickIssueResult} from './pickApi';

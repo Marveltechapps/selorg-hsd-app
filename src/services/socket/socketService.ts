@@ -60,6 +60,7 @@ class SocketService {
       'assignment:released',
       'assignment:completed',
       'assignment:cancelled',
+      'notification:new',
       'realtime:ready',
     ].forEach(event => {
       this.socket?.on(event, fan(event));

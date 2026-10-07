@@ -122,9 +122,9 @@ export function useProfile() {
       setError(null);
       try {
         const next = await userApi.updateProfile({
-          warehouse: fields.warehouse.trim() || undefined,
-          darkstore: fields.darkstore.trim() || undefined,
-          deviceId: fields.deviceId.trim() || undefined,
+          warehouse: fields.warehouse.trim(),
+          darkstore: fields.darkstore.trim(),
+          deviceId: fields.deviceId.trim(),
         });
         await persistOperator(next);
         setProfile(next);

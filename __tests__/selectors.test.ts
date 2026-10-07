@@ -34,6 +34,22 @@ describe('selectors mirror the prototype renderVals()', () => {
   });
 
   it('progress + qty labels', () => {
+    const line = (id: string, qty: number) => ({
+      id,
+      name: id,
+      crate: `CR-${id}`,
+      sku: `SKU-${id}`,
+      gram: '',
+      mrp: '',
+      expiry: '',
+      bin: '',
+      qty,
+      status: 'pending' as const,
+    });
+    // 6 units across 5 lines; first line qty 2
+    store.dispatch(
+      pickActions.setItems([line('a', 2), line('b', 1), line('c', 1), line('d', 1), line('e', 1)]),
+    );
     store.dispatch(pickActions.resetRun());
     expect(selectProgressPercent(state())).toBe('0%');
     expect(selectQtyLabel(state())).toBe('(0/2)');

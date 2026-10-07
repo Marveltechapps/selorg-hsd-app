@@ -2,6 +2,8 @@ export type NetworkStatus = 'online' | 'offline';
 
 export interface DeviceState {
   network: NetworkStatus;
+  /** Simulator "Go offline" — NetInfo events must not flip it back. */
+  simOffline: boolean;
   pendingSync: number;
   syncing: boolean;
   syncFailed: boolean;

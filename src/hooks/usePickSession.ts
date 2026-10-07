@@ -79,7 +79,7 @@ export function usePickSession() {
         (item.scannedQty ?? 0) < item.qty,
     );
     if (unresolved) {
-      const message = 'Scan or resolve every item before the bag photo';
+      const message = 'Scan or resolve every item before handover';
       dispatch(pickActions.setError(message));
       throw new Error(message);
     }

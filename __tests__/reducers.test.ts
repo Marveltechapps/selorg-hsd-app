@@ -6,10 +6,10 @@ import scannerReducer, {scannerActions} from '../src/store/slices/scannerSlice';
 describe('authSlice', () => {
   const init = authReducer(undefined, {type: '@@INIT'});
 
-  it('strips non-digits and caps mobile at 12 chars', () => {
+  it('keeps digits only and caps mobile at 10', () => {
     const s = authReducer(init, authActions.setMobile('98a76 54321099999'));
-    expect(s.mobile).toBe('9876 5432109');
-    expect(s.mobile.length).toBe(12);
+    expect(s.mobile).toBe('9876543210');
+    expect(s.mobile.length).toBe(10);
   });
 
   it('caps OTP at 4 digits and deletes from the end', () => {
@@ -33,10 +33,32 @@ describe('authSlice', () => {
 describe('deviceSlice', () => {
   const init = deviceReducer(undefined, {type: '@@INIT'});
 
-  it('failSync forces at least 3 pending', () => {
-    const s = deviceReducer(init, deviceActions.failSync());
+  it('failSync never invents pending scans', () => {
+    let s = deviceReducer(init, deviceActions.failSync());
+    expect(s.syncFailed).toBe(false);
+    expect(s.pendingSync).toBe(0);
+    s = deviceReducer(s, deviceActions.addPending());
+    s = deviceReducer(s, deviceActions.failSync());
     expect(s.syncFailed).toBe(true);
-    expect(s.pendingSync).toBe(3);
+    expect(s.pendingSync).toBe(1);
+  });
+
+  it('simulator offline is not flipped back by NetInfo', () => {
+    let s = deviceReducer(init, deviceActions.toggleNetwork());
+    s = deviceReducer(s, deviceActions.setNetwork('online'));
+    expect(s.network).toBe('offline');
+    s = deviceReducer(s, deviceActions.toggleNetwork());
+    s = deviceReducer(s, deviceActions.setNetwork('offline'));
+    expect(s.network).toBe('offline');
+  });
+
+  it('setBattery clamps and flags low battery', () => {
+    let s = deviceReducer(init, deviceActions.setBattery(12.4));
+    expect(s.battery).toBe(12);
+    expect(s.batteryLow).toBe(true);
+    s = deviceReducer(s, deviceActions.setBattery(140));
+    expect(s.battery).toBe(100);
+    expect(s.batteryLow).toBe(false);
   });
 
   it('toggleLowBattery swaps 82 ↔ 9', () => {
@@ -99,6 +121,30 @@ describe('pickSlice', () => {
     // Other lines are ignored.
     s = pickReducer(s, pickActions.syncCurrentItemProgress({itemId: 'e', scannedQty: 1}));
     expect(s.itemIndex).toBe(1);
+  });
+
+  it('undoScan removes one unit from the open line only', () => {
+    let s = pickReducer(init, pickActions.undoScan());
+    expect(s.scannedCount).toBe(0);
+    s = pickReducer(s, pickActions.registerScan());
+    s = pickReducer(s, pickActions.undoScan());
+    expect(s.scannedCount).toBe(0);
+    expect(s.scannedUnits).toBe(0);
+    expect(s.itemIndex).toBe(0);
+  });
+
+  it('markNotFound on the last line completes the pick', () => {
+    let s = init;
+    for (let i = 0; i < 5; i++) {
+      s = pickReducer(s, pickActions.markNotFound());
+    }
+    expect(s.pickComplete).toBe(true);
+  });
+
+  it('patchCurrentItemBin moves the open line to the alternate bin', () => {
+    const s = pickReducer(init, pickActions.patchCurrentItemBin('B-07'));
+    expect(s.items[0].bin).toBe('B-07');
+    expect(s.items[1].bin).toBe('');
   });
 
   it('resetRun clears counters and item statuses', () => {

@@ -20,7 +20,12 @@ async function post(path: string): Promise<PickerAvailability> {
     return MOCK_AVAILABILITY;
   }
   const payload = await apiClient.post<Record<string, unknown>>(path, {}, {retry: false});
-  return mapAvailability(payload) ?? MOCK_AVAILABILITY;
+  // Never assume a state the server didn't report: re-read it, and fail if it is still unknown.
+  const availability = mapAvailability(payload) ?? (await availabilityApi.get());
+  if (!availability) {
+    throw new Error('Could not confirm your shift status. Please refresh.');
+  }
+  return availability;
 }
 
 /** Whether the backend will assign orders to this Picker, and the shift controls behind it. */

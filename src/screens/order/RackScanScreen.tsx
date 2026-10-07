@@ -18,8 +18,8 @@ import type {MainStackParamList} from '../../types';
 
 type Nav = NativeStackNavigationProp<MainStackParamList>;
 
-/** Linear barcodes only. Rack labels are CODE128, not QR. */
-const RACK_BARCODE_TYPES: CodeType[] = ['code-128', 'code-39', 'code-93'];
+/** Printed rack labels are CODE128; some hubs use QR rack labels. */
+const RACK_BARCODE_TYPES: CodeType[] = ['code-128', 'code-39', 'code-93', 'qr'];
 
 export const RackScanScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();

@@ -31,6 +31,7 @@ export const ActivePickScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const item = useAppSelector(selectCurrentItem);
   const orderId = useAppSelector(s => s.pick.order.id);
+  const scannedCount = useAppSelector(s => s.pick.scannedCount);
   const remainingLabel = useAppSelector(selectRemainingLabel);
   const progressPercent = useAppSelector(selectProgressPercent);
   const progressLabel = useAppSelector(selectProgressLabel);
@@ -43,6 +44,7 @@ export const ActivePickScreen: React.FC = () => {
     feedback,
     pull,
     notFound,
+    undoUnit,
     onCodeScanned,
     onCameraState,
     torchOn,
@@ -72,6 +74,15 @@ export const ActivePickScreen: React.FC = () => {
 
   // `scanning` only means the decoder is armed (always on in auto mode), not busy.
   const busy = notFoundPending || processing || !!feedback;
+
+  const qtyCard = (
+    <QtyBinCard
+      qtyLabel={qtyLabel}
+      bin={item?.bin ?? ''}
+      onDecrement={undoUnit}
+      canDecrement={!busy && scannedCount > 0}
+    />
+  );
 
   const footerActions = (
     <View style={styles.footer}>
@@ -166,7 +177,7 @@ export const ActivePickScreen: React.FC = () => {
                 {`PICK ${item?.qty ?? 0} UNIT${(item?.qty ?? 0) === 1 ? '' : 'S'}`}
               </AppText>
             </View>
-            <QtyBinCard qtyLabel={qtyLabel} bin={item?.bin ?? ''} />
+            {qtyCard}
             {footerActions}
           </ScrollView>
         </View>
@@ -214,7 +225,7 @@ export const ActivePickScreen: React.FC = () => {
                 {`PICK ${item?.qty ?? 0} UNIT${(item?.qty ?? 0) === 1 ? '' : 'S'}`}
               </AppText>
             </View>
-            <QtyBinCard qtyLabel={qtyLabel} bin={item?.bin ?? ''} />
+            {qtyCard}
           </ScrollView>
           <StickyFooter>
             <View style={contentStyle}>{footerActions}</View>

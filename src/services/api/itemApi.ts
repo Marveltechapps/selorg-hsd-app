@@ -52,6 +52,14 @@ export const itemApi = {
     return apiClient.put(`/items/${itemId}/not-found`, params ?? {});
   },
 
+  async unscan(itemId: string): Promise<{id?: string; scannedQty?: number}> {
+    if (config.USE_MOCK) {
+      await delay(120);
+      return {id: itemId};
+    }
+    return apiClient.put(`/items/${itemId}/unscan`, {});
+  },
+
   async substitutes(params: {sku: string; orderId: string; limit?: number}): Promise<PickItem[]> {
     if (config.USE_MOCK) {
       await delay();

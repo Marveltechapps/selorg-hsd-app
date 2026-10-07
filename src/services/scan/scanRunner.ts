@@ -7,7 +7,14 @@ import {config} from '../../config/config';
 import {SEED} from '../../constants/config';
 import {isNetworkLikeError, mapBarcodeType, mapHhdScanMessage} from '../api/mappers';
 import {validateManualCode} from '../../utils/validators';
-import {clearScanInFlight, markScanInFlight} from './offlineQueue';
+import {deviceActions} from '../../store/slices/deviceSlice';
+import {
+  clearScanInFlight,
+  enqueuePendingScan,
+  loadPendingScans,
+  markScanInFlight,
+  replayPendingScans,
+} from './offlineQueue';
 import type {ApiError, PickItem, Rack, ScanKind, ScanScreenKind} from '../../types';
 
 export type {ScanScreenKind} from '../../types';
@@ -426,8 +433,8 @@ class ScanRunner {
       item = state.pick.items[state.pick.itemIndex];
       if (state.pick.pickComplete) {
         // Every line is already in the bag. Another barcode must not stop on
-        // "Pick complete" — the operator still has to scan the rack.
-        this.scheduleRackScan();
+        // "Pick complete" — the operator still has to confirm and scan the rack.
+        this.scheduleSummary();
         return {ok: true};
       }
       if (!item) {
@@ -456,19 +463,41 @@ class ScanRunner {
     this.inFlight = true;
     d.dispatch(scannerActions.setProcessing(true));
 
+    const args = {
+      code,
+      orderId,
+      deviceId: state.auth.operator?.deviceId || SEED.deviceId,
+      barcodeType: mapBarcodeType(opts.barcodeType),
+      idempotencyKey,
+      item,
+    };
     try {
-      return await this.callScanApi(screen, source, {
-        code,
-        orderId,
-        deviceId: state.auth.operator?.deviceId || SEED.deviceId,
-        barcodeType: mapBarcodeType(opts.barcodeType),
-        idempotencyKey,
-        item,
-      });
+      if (screen === 'pick' && state.device.network === 'offline') {
+        return await this.queueOfflinePick(source, args);
+      }
+      if (screen === 'rack') {
+        const blocked = await this.drainQueueBeforeRack(source);
+        if (blocked) {
+          return blocked;
+        }
+      }
+      return await this.callScanApi(screen, source, args);
     } catch (err) {
       const e = err as ApiError;
       if (isNetworkLikeError(e)) {
+        if (screen === 'pick') {
+          return await this.queueOfflinePick(source, args);
+        }
         return this.fail(source, 'error', FEEDBACK.network.title, FEEDBACK.network.detail);
+      }
+      if (screen === 'rack' && e?.code === 'PHOTO_NOT_VERIFIED') {
+        this.navTimer = setTimeout(() => this.go('Photo'), timings.advanceScreen);
+        return this.fail(
+          source,
+          'reject',
+          'Photo required',
+          'Take a photo of the packed bag, then scan the rack again.',
+        );
       }
       const mapped = mapHhdScanMessage(e?.code, e?.message || FEEDBACK.error.detail);
       if (e?.code && INVALID_CODE_ERRORS.has(e.code)) {
@@ -495,6 +524,65 @@ class ScanRunner {
         d.dispatch(scannerActions.scanStop());
       }
     }
+  }
+
+  /**
+   * Offline item scans are counted locally and replayed with the same idempotency key.
+   * Only codes that match the open line are queued, since the server cannot verify them yet.
+   */
+  private async queueOfflinePick(
+    source: ScanSource,
+    args: {code: string; orderId: string; deviceId: string; barcodeType: string; idempotencyKey: string; item?: PickItem},
+  ): Promise<ScanOutcome> {
+    const d = this.deps;
+    const current = args.item;
+    if (!d || !current || !itemMatchesCode(current, args.code)) {
+      return this.fail(source, 'error', FEEDBACK.network.title, FEEDBACK.network.detail);
+    }
+    const pending = await enqueuePendingScan({
+      id: args.idempotencyKey,
+      kind: 'pick',
+      orderId: args.orderId,
+      code: args.code,
+      deviceId: args.deviceId,
+      barcodeType: args.barcodeType,
+      createdAt: Date.now(),
+    });
+    d.dispatch(deviceActions.setPendingCount(pending));
+    const before = d.getState().pick;
+    d.dispatch(pickActions.registerScan());
+    const after = d.getState().pick;
+    const lineDone = after.itemIndex !== before.itemIndex || after.pickComplete;
+    const count = lineDone ? current.qty : after.scannedCount;
+    this.showFeedback(
+      'queued',
+      'Scan queued',
+      `${current.name} · ${count} of ${current.qty} · syncs when back online`,
+    );
+    this.advanceIfPickComplete();
+    return {ok: true};
+  }
+
+  /** The server rejects handover until every queued item scan has landed. */
+  private async drainQueueBeforeRack(source: ScanSource): Promise<ScanOutcome | null> {
+    const d = this.deps;
+    if (!d || (await loadPendingScans()).length === 0) {
+      return null;
+    }
+    d.dispatch(deviceActions.syncStart());
+    const {remaining} = await replayPendingScans();
+    d.dispatch(deviceActions.setPendingCount(remaining));
+    if (remaining === 0) {
+      d.dispatch(deviceActions.syncDone());
+      return null;
+    }
+    d.dispatch(deviceActions.failSync());
+    return this.fail(
+      source,
+      'error',
+      'Sync pending',
+      `${remaining} queued scan(s) not synced yet. Reconnect, then scan the rack again.`,
+    );
   }
 
   private async callScanApi(
@@ -626,18 +714,65 @@ class ScanRunner {
     return {ok: true};
   }
 
-  /** Last barcode is in. Next step is the rack scan, which is what completes the order. */
-  private scheduleRackScan() {
+  /** Last line resolved. Pick Summary confirms the lines, then the rack scan completes the order. */
+  private scheduleSummary() {
     if (this.navTimer) {
       return;
     }
-    this.navTimer = setTimeout(() => this.go('RackScan'), timings.lastItemToCompletion);
+    this.navTimer = setTimeout(() => this.go('Completion'), timings.lastItemToCompletion);
   }
 
   private advanceIfPickComplete() {
     if (this.deps?.getState().pick.pickComplete) {
-      this.scheduleRackScan();
+      this.scheduleSummary();
     }
+  }
+
+  /** QtyBinCard − : remove one miscounted unit from the open line. */
+  async undoUnit() {
+    const d = this.deps;
+    if (!d || this.inFlight || d.getState().scanner.feedback) {
+      return;
+    }
+    const pick = d.getState().pick;
+    const item = pick.items[pick.itemIndex];
+    if (!item || pick.pickComplete || pick.scannedCount <= 0) {
+      return;
+    }
+    if (d.getState().device.pendingSync > 0) {
+      this.showFeedback(
+        'error',
+        'Sync pending',
+        'Wait until queued scans are synced before adjusting the count.',
+      );
+      return;
+    }
+    this.inFlight = true;
+    d.dispatch(scannerActions.setProcessing(true));
+    try {
+      await itemApi.unscan(item.id);
+      d.dispatch(pickActions.undoScan());
+    } catch (err) {
+      const e = err as ApiError;
+      this.showFeedback(
+        'error',
+        'Could not adjust count',
+        isNetworkLikeError(e) ? FEEDBACK.network.detail : e?.message || 'Try again.',
+      );
+    } finally {
+      this.inFlight = false;
+      d.dispatch(scannerActions.setProcessing(false));
+    }
+  }
+
+  /** Report-issue already persisted the line as not_found server-side. */
+  resolveLineFromIssue() {
+    const d = this.deps;
+    if (!d) {
+      return;
+    }
+    d.dispatch(pickActions.markNotFound());
+    this.advanceIfPickComplete();
   }
 
   async notFound() {

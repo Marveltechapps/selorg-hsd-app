@@ -3,6 +3,7 @@ import type {DeviceState} from '../../types';
 
 const initialState: DeviceState = {
   network: 'online',
+  simOffline: false,
   pendingSync: 0,
   syncing: false,
   syncFailed: false,
@@ -18,6 +19,9 @@ const deviceSlice = createSlice({
   initialState,
   reducers: {
     setNetwork(state, action: PayloadAction<DeviceState['network']>) {
+      if (state.simOffline) {
+        return;
+      }
       state.network = action.payload;
     },
     setNetworkOffline(state) {
@@ -25,6 +29,12 @@ const deviceSlice = createSlice({
     },
     toggleNetwork(state) {
       state.network = state.network === 'online' ? 'offline' : 'online';
+      state.simOffline = state.network === 'offline';
+    },
+    setBattery(state, action: PayloadAction<number>) {
+      const level = Math.min(100, Math.max(0, Math.round(action.payload)));
+      state.battery = level;
+      state.batteryLow = level <= 15;
     },
     addPending(state) {
       state.pendingSync += 1;
@@ -53,8 +63,7 @@ const deviceSlice = createSlice({
     },
     failSync(state) {
       state.syncing = false;
-      state.syncFailed = true;
-      state.pendingSync = state.pendingSync || 3;
+      state.syncFailed = state.pendingSync > 0;
     },
     toggleLowBattery(state) {
       state.batteryLow = !state.batteryLow;

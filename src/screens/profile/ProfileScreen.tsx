@@ -50,7 +50,7 @@ export const ProfileScreen: React.FC = () => {
 
   return (
     <>
-    <SubHeader title="Profile" onBack={() => navigation.navigate('Home')} />
+    <SubHeader title="Profile" />
     <Screen scroll padded contentStyle={[styles.content, contentStyle]}>
       <View style={styles.identity}>
         <View style={styles.avatar}>

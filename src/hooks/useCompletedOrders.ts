@@ -9,6 +9,7 @@ export function useCompletedOrders(pageSize = 20) {
   const [orders, setOrders] = useState<CompletedOrder[]>([]);
   const [status, setStatus] = useState<Status>('idle');
   const [hasMore, setHasMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
   const page = useRef(1);
   const inFlight = useRef(false);
 
@@ -18,6 +19,7 @@ export function useCompletedOrders(pageSize = 20) {
     }
     inFlight.current = true;
     setStatus('loading');
+    setLoadMoreError(false);
     try {
       const res = await orderApi.completed(1, pageSize);
       page.current = 1;
@@ -36,6 +38,7 @@ export function useCompletedOrders(pageSize = 20) {
       return;
     }
     inFlight.current = true;
+    setLoadMoreError(false);
     try {
       const next = page.current + 1;
       const res = await orderApi.completed(next, pageSize);
@@ -46,11 +49,11 @@ export function useCompletedOrders(pageSize = 20) {
       });
       setHasMore(res.hasNextPage);
     } catch {
-      // Keep what is loaded; the next scroll retries.
+      setLoadMoreError(true);
     } finally {
       inFlight.current = false;
     }
   }, [hasMore, pageSize]);
 
-  return {orders, status, hasMore, load, loadMore};
+  return {orders, status, hasMore, load, loadMore, loadMoreError};
 }
