@@ -210,6 +210,7 @@ const HANDOVER_COPY: Record<string, string> = {
   WRONG_STATUS: 'Order is not ready for handover',
   WRONG_HUB: 'This order does not belong to this hub',
   ORDER_CANCELLED: 'This order was cancelled',
+  ORDER_NOT_LIVE: 'This order was completed and is no longer on your live list.',
   ORDER_ALREADY_ASSIGNED: 'Another operator has already accepted this order',
   INVALID_BAG_QR: 'Invalid order/package',
   INVALID_RACK_QR: 'Invalid rack code',

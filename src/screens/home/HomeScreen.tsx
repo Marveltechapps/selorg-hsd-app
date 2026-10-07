@@ -118,6 +118,11 @@ export const HomeScreen: React.FC = () => {
       const next = await orderApi.queue();
       setQueue(next);
       setPollError(null);
+      const liveIds = new Set(next.orders.map((order) => order.id));
+      if (currentOrderRef.current && !liveIds.has(currentOrderRef.current)) {
+        autoResumedOrderId = null;
+        dispatch(pickActions.resetPick());
+      }
       const inProgress = next.inProgressOrderId;
       if (inProgress && autoResumedOrderId !== inProgress && navigation.isFocused()) {
         autoResumedOrderId = inProgress;
@@ -128,7 +133,7 @@ export const HomeScreen: React.FC = () => {
     } finally {
       inFlight.current = false;
     }
-  }, [navigation, openOrder]);
+  }, [dispatch, navigation, openOrder]);
 
   useFocusEffect(
     useCallback(() => {
@@ -170,10 +175,22 @@ export const HomeScreen: React.FC = () => {
       'assignment:released',
       dropCurrent('This order went back to the hub pool.'),
     );
+    const offCompleted = socketService.on('assignment:completed', (payload) => {
+      if (!isCurrent(payload)) {
+        return;
+      }
+      autoResumedOrderId = null;
+      dispatch(pickActions.resetPick());
+      dispatch(
+        pickActions.setError('This order was completed from the dashboard and is no longer live.'),
+      );
+      resetToMainTabs();
+    });
     return () => {
       offExpired();
       offCancelled();
       offReleased();
+      offCompleted();
     };
   }, [dispatch]);
 

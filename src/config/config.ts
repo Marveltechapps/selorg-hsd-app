@@ -3,8 +3,8 @@ import {NativeModules, Platform} from 'react-native';
 /**
  * Dev API host:
  * - Explicit DEV_API_HOST env wins
- * - Else Metro packager host (physical device LAN IP)
- * - Android emulator → 10.0.2.2
+ * - Else Metro packager host when it is a LAN address
+ * - Android physical device → PC Wi-Fi address (loopback reverse is unreliable)
  * - iOS simulator → localhost
  */
 const envHost =
@@ -33,23 +33,20 @@ const getMetroHost = (): string => {
   }
 };
 
-const LAN_FALLBACK_HOST = '192.168.0.5';
+const LAN_FALLBACK_HOST = '192.168.0.14';
 
 const resolveDevApiHost = (): string => {
   const metroHost = getMetroHost();
-  // Wireless ADB + adb reverse tcp:3333 → phone localhost tunnels to PC.
-  if (metroHost && isLoopbackHost(metroHost)) {
-    return '127.0.0.1';
-  }
-
   const fromEnv = typeof envHost === 'string' ? envHost.trim() : '';
   if (fromEnv) return fromEnv;
 
+  // Metro on a real LAN address means the phone already reached this PC that way.
   if (metroHost && !isLoopbackHost(metroHost)) {
     return metroHost;
   }
 
-  // Physical phone without Metro host yet: LAN, not emulator-only 10.0.2.2.
+  // Wireless ADB often loads Metro via localhost reverse, but that same reverse
+  // does not deliver API traffic to port 3333. Use the PC's Wi-Fi address.
   if (Platform.OS === 'android') {
     return LAN_FALLBACK_HOST;
   }
@@ -60,8 +57,8 @@ const DEV_API_HOST = resolveDevApiHost();
 const DEV_API_PORT = envPort || '3333';
 
 /**
- * Loopback only works while `adb reverse tcp:3333` is active, and reinstalls /
- * ADB reconnects drop it. On a network failure the client switches to the LAN host.
+ * On a network failure the client tries the other host once: LAN first, then
+ * 127.0.0.1 while `adb reverse tcp:3333` is active.
  */
 export type AppMode = 'development' | 'production';
 
@@ -75,12 +72,17 @@ export const IS_PRODUCTION = APP_MODE === 'production';
 export const PROD_API_ORIGIN = 'https://api.selorg.com';
 
 let activeApiHost = DEV_API_HOST;
-const fallbackApiHost =
-  !IS_PRODUCTION && Platform.OS === 'android' && isLoopbackHost(DEV_API_HOST)
+const fallbackApiHost = !IS_PRODUCTION && Platform.OS === 'android'
+  ? isLoopbackHost(DEV_API_HOST)
     ? LAN_FALLBACK_HOST
-    : null;
+    : '127.0.0.1'
+  : null;
 
 const devOrigin = () => `http://${activeApiHost}:${DEV_API_PORT}`;
+
+if (__DEV__) {
+  console.log('[HSD] API', `${devOrigin()}/api/v1/hhd`);
+}
 
 export const apiHost = {
   baseUrl: () => `${IS_PRODUCTION ? PROD_API_ORIGIN : devOrigin()}/api/v1/hhd`,
