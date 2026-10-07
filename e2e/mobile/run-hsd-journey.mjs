@@ -438,7 +438,7 @@ async function run() {
       id: "ENV-01",
       action: "HSD app installed on emulator",
       status: "FAIL",
-      actual: "com.selorghsdscanner is not installed",
+      actual: "com.selorg.hhdapp is not installed",
       severity: "critical",
     });
     return;
@@ -447,7 +447,7 @@ async function run() {
     id: "ENV-01",
     action: "HSD app installed on emulator-5554",
     status: "PASS",
-    actual: "com.selorghsdscanner debuggable build, Metro :8082, API :3333",
+    actual: "com.selorg.hhdapp debuggable build, Metro :8082, API :3333",
     severity: "high",
   });
 
@@ -999,7 +999,7 @@ async function run() {
     async () => {
       try {
         const { execFileSync } = await import("node:child_process");
-        execFileSync("adb", ["-s", process.env.ANDROID_SERIAL || "emulator-5554", "shell", "pm", "revoke", "com.selorghsdscanner", "android.permission.CAMERA"], {
+        execFileSync("adb", ["-s", process.env.ANDROID_SERIAL || "emulator-5554", "shell", "pm", "revoke", "com.selorg.hhdapp", "android.permission.CAMERA"], {
           stdio: "ignore",
         });
       } catch {

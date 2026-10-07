@@ -5,3 +5,11 @@ android/.gradle/
 android/app/build/
 android/build/
 node_modules/
+
+# Android signing / machine-specific
+*.keystore
+*.jks
+!android/app/debug.keystore
+keystore.properties
+!keystore.properties.example
+local.properties

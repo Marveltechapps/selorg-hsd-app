@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
 const ARTIFACTS = path.join(ROOT, "test-results", "mobile-artifacts");
-const PACKAGE = process.env.ANDROID_PACKAGE || "com.selorghsdscanner";
+const PACKAGE = process.env.ANDROID_PACKAGE || "com.selorg.hhdapp";
 const SERIAL = process.env.ANDROID_SERIAL || "emulator-5554";
 
 fs.mkdirSync(ARTIFACTS, { recursive: true });

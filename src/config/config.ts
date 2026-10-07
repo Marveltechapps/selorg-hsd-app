@@ -1,4 +1,10 @@
 import {NativeModules, Platform} from 'react-native';
+import {
+  APP_MODE,
+  IS_PRODUCTION,
+  PROD_API_BASE_URL,
+  PROD_API_ORIGIN,
+} from './env';
 
 /**
  * Dev API host:
@@ -85,10 +91,20 @@ if (__DEV__) {
 }
 
 export const apiHost = {
-  baseUrl: () => `${IS_PRODUCTION ? PROD_API_ORIGIN : devOrigin()}/api/v1/hhd`,
-  wsUrl: () => (IS_PRODUCTION ? PROD_API_ORIGIN : devOrigin()),
+  baseUrl: () =>
+    IS_PRODUCTION
+      ? PROD_API_BASE_URL
+      : `http://${activeApiHost}:${DEV_API_PORT}/api/v1/hhd`,
+  wsUrl: () =>
+    IS_PRODUCTION
+      ? PROD_API_ORIGIN
+      : `http://${activeApiHost}:${DEV_API_PORT}`,
   /** Returns true when the host changed and the request should be retried. */
   useFallback: (): boolean => {
+    // Production has a single fixed HTTPS origin — no LAN fallback to switch to.
+    if (IS_PRODUCTION) {
+      return false;
+    }
     if (!fallbackApiHost || activeApiHost === fallbackApiHost) {
       return false;
     }
@@ -96,6 +112,11 @@ export const apiHost = {
     return true;
   },
 };
+
+if (__DEV__) {
+  // eslint-disable-next-line no-console
+  console.log('[SelorgHSD] APP_MODE:', APP_MODE, 'API base URL:', apiHost.baseUrl());
+}
 
 /**
  * Environment configuration. Flip USE_MOCK to true for offline UI work.
