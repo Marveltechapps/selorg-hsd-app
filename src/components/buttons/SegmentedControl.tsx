@@ -35,7 +35,7 @@ export function SegmentedControl<T extends string>({
             <AppText
               size={13}
               weight="800"
-              color={active ? palette.white : palette.inkSecondary}
+              color={active ? palette.onPrimary : palette.inkSecondary}
               style={styles.label}>
               {opt.label}
             </AppText>

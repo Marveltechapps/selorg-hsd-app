@@ -188,7 +188,7 @@ export const ProfileEditScreen: React.FC = () => {
           ) : null}
 
           {mode === 'success' ? (
-            <AppText size={13} color={palette.green700} weight="700" style={styles.banner}>
+            <AppText size={13} color={palette.primaryText} weight="700" style={styles.banner}>
               Changes saved. Tap EDIT to make further updates.
             </AppText>
           ) : null}

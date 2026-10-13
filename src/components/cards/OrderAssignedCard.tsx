@@ -17,7 +17,7 @@ export const OrderAssignedCard: React.FC<{order: HsdOrder}> = ({order}) => {
           <AppText
             size={isNarrow ? 20 : 24}
             weight="800"
-            color={palette.green700}
+            color={palette.primaryText}
             style={styles.mono}
             numberOfLines={1}>
             {order.id}

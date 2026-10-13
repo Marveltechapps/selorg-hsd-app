@@ -17,7 +17,7 @@ export const selectScannerBand = createSelector(
     };
   }
   if (scanning) {
-    return {label: 'SCANNING…', bg: palette.greenTint12, color: palette.green700};
+    return {label: 'SCANNING…', bg: palette.greenTint12, color: palette.primaryText};
   }
   return {label: 'SCANNER READY', bg: palette.accentTint12, color: palette.accent};
   },

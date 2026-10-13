@@ -4,9 +4,12 @@
   "private": true,
   "scripts": {
     "android": "npm run reverse && react-native run-android",
+    "android:sodakku": "node scripts/select-brand.js sodakku && npm run reverse && react-native run-android --extra-params=-Pbrand=sodakku --appId=com.sodakku.hsd",
     "reverse": "adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3333 tcp:3333",
     "ios": "react-native run-ios",
     "start": "react-native start",
+    "brand:selorg": "node scripts/select-brand.js selorg",
+    "brand:sodakku": "node scripts/select-brand.js sodakku",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "tsc": "tsc --noEmit",
     "test": "jest"

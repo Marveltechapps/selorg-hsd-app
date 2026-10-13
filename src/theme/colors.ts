@@ -1,16 +1,28 @@
 /**
  * Every colour is lifted verbatim from the HSD Scanner prototype
  * (design-source/HSD Scanner.dc.html). Names are semantic; raw hexes are the
- * single source. Do not introduce colours outside this file.
+ * single source. Do not introduce colours outside this file. The brand keys
+ * (`green700`, `green800`, `greenTint*`, `primaryText`, `onPrimary`) come from
+ * the active brand in `src/brands`; the names are kept from the Selorg design.
  */
+import {brandColors} from '../brands';
+
+/** `#RRGGBB` → `rgba(r,g,b,a)` with a two-decimal alpha. */
+const tint = (hex: string, alpha: number): string => {
+  const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+  return `rgba(${r},${g},${b},${alpha.toFixed(2)})`;
+};
+
 export const palette = {
-  // brand green
-  green700: '#2E7D32',
-  green800: '#1B5E20',
+  // brand primary
+  green700: brandColors.primary,
+  green800: brandColors.primaryPressed,
   green600Text: '#166534',
-  greenTint06: 'rgba(46,125,50,0.06)',
-  greenTint10: 'rgba(46,125,50,0.10)',
-  greenTint12: 'rgba(46,125,50,0.12)',
+  greenTint06: tint(brandColors.primary, 0.06),
+  greenTint10: tint(brandColors.primary, 0.1),
+  greenTint12: tint(brandColors.primary, 0.12),
+  primaryText: brandColors.primaryText,
+  onPrimary: brandColors.onPrimary,
 
   // accent / success
   accent: '#48BB78',
@@ -90,7 +102,7 @@ export const colors = {
   textPrimary: palette.ink,
   textSecondary: palette.inkSecondary,
   textTertiary: palette.inkTertiary,
-  textOnPrimary: palette.white,
+  textOnPrimary: palette.onPrimary,
 
   success: palette.accent,
   danger: palette.danger,
@@ -117,7 +129,7 @@ export const netChip = {
 /** Scanner band styles — mirrors renderVals(). */
 export const scannerBand = {
   unavailable: {label: 'SCANNER UNAVAILABLE', bg: palette.dangerTint12, color: palette.danger},
-  scanning: {label: 'SCANNING…', bg: palette.greenTint12, color: palette.green700},
+  scanning: {label: 'SCANNING…', bg: palette.greenTint12, color: palette.primaryText},
   ready: {label: 'SCANNER READY', bg: palette.accentTint12, color: palette.accent},
 } as const;
 

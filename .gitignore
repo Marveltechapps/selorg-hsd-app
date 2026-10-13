@@ -11,5 +11,15 @@ node_modules/
 *.jks
 !android/app/debug.keystore
 keystore.properties
+keystore-*.properties
 !keystore.properties.example
 local.properties
+
+# Environment files (brand config; never commit values)
+.env
+.env.*
+!.env.example
+env/**/.env
+env/**/.env.*
+!env/**/.env.example
+!env/**/.env.*.example

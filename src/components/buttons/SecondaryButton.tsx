@@ -34,7 +34,7 @@ export const SecondaryButton: React.FC<SecondaryButtonProps> = ({
       pressed && !disabled && styles.pressed,
       style,
     ]}>
-    <AppText size={13} weight="800" color={active ? palette.green700 : palette.ink}>
+    <AppText size={13} weight="800" color={active ? palette.primaryText : palette.ink}>
       {label}
     </AppText>
   </Pressable>

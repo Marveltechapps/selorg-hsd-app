@@ -145,7 +145,7 @@ export const ReportIssueSheet: React.FC<ReportIssueSheetProps> = ({visible, onDi
             <AppText
               size={13}
               weight="800"
-              color={issueType === t.value ? palette.green700 : palette.ink}>
+              color={issueType === t.value ? palette.primaryText : palette.ink}>
               {t.label}
             </AppText>
           </Pressable>
@@ -172,7 +172,7 @@ export const ReportIssueSheet: React.FC<ReportIssueSheetProps> = ({visible, onDi
         </AppText>
       ) : null}
       {success ? (
-        <AppText size={12} color={palette.green700} style={styles.msg}>
+        <AppText size={12} color={palette.primaryText} style={styles.msg}>
           {success}
         </AppText>
       ) : null}

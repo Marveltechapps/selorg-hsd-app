@@ -72,7 +72,7 @@ export const OrderCompleteScreen: React.FC = () => {
             {
               value: formatPickTime(order.pickTimeSeconds),
               label: 'PICK TIME',
-              color: palette.green700,
+              color: palette.primaryText,
             },
             {value: String(order.units || 0), label: 'UNITS', color: palette.accent},
           ]}

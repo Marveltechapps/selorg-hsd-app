@@ -170,7 +170,7 @@ export const ActivePickScreen: React.FC = () => {
               <AppText size={12} weight="800" color={palette.inkSecondary}>
                 LOCATION
               </AppText>
-              <AppText size={28} weight="800" color={palette.green700}>
+              <AppText size={28} weight="800" color={palette.primaryText}>
                 {item?.bin || '—'}
               </AppText>
               <AppText size={16} weight="800">
@@ -218,7 +218,7 @@ export const ActivePickScreen: React.FC = () => {
               <AppText size={12} weight="800" color={palette.inkSecondary}>
                 LOCATION
               </AppText>
-              <AppText size={28} weight="800" color={palette.green700}>
+              <AppText size={28} weight="800" color={palette.primaryText}>
                 {item?.bin || '—'}
               </AppText>
               <AppText size={16} weight="800">

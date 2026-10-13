@@ -55,7 +55,7 @@ export const SettingsScreen: React.FC = () => {
         />
       </View>
       {saved ? (
-        <AppText size={12} color={palette.green700}>
+        <AppText size={12} color={palette.primaryText}>
           {saved}
         </AppText>
       ) : null}

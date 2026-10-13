@@ -39,7 +39,7 @@ export const SubHeader: React.FC<SubHeaderProps> = ({
         <AppText
           size={16}
           weight="800"
-          color={palette.green700}
+          color={palette.primaryText}
           style={styles.mono}
           numberOfLines={1}>
           {orderId}

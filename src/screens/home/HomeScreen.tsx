@@ -230,7 +230,7 @@ export const HomeScreen: React.FC = () => {
         <View
           style={[styles.shiftCard, availability.eligible ? styles.shiftOn : styles.shiftOff]}
           testID="home-shift-card">
-          <AppText size={13} weight="800" color={availability.eligible ? palette.green700 : palette.warningDeep}>
+          <AppText size={13} weight="800" color={availability.eligible ? palette.primaryText : palette.warningDeep}>
             {availability.eligible
               ? `ON SHIFT${availability.activeShift ? ` · ${availability.activeShift.name}` : ''}`
               : 'NOT RECEIVING ORDERS'}

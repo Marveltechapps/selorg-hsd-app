@@ -18,7 +18,7 @@ export const BottomNavBar: React.FC<BottomTabBarProps> = ({state, navigation}) =
     <View style={[styles.bar, {paddingBottom: Math.max(8, insets.bottom)}]}>
       {state.routes.map((route, index) => {
         const focused = state.index === index;
-        const color = focused ? palette.green700 : palette.inkTertiary;
+        const color = focused ? palette.primaryText : palette.inkTertiary;
         const onPress = () => {
           const event = navigation.emit({
             type: 'tabPress',

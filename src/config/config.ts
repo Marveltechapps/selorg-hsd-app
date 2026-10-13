@@ -66,16 +66,8 @@ const DEV_API_PORT = envPort || '3333';
  * On a network failure the client tries the other host once: LAN first, then
  * 127.0.0.1 while `adb reverse tcp:3333` is active.
  */
-export type AppMode = 'development' | 'production';
-
-/** 'production' hits the live API from a debug build; 'development' keeps local hosts in release. */
-const APP_MODE_OVERRIDE: AppMode | '' = '';
-
-export const APP_MODE: AppMode = APP_MODE_OVERRIDE || (__DEV__ ? 'development' : 'production');
-export const IS_PRODUCTION = APP_MODE === 'production';
-
-/** Same selorg-service origin the Picker app uses in release builds. */
-export const PROD_API_ORIGIN = 'https://api.selorg.com';
+export {APP_MODE, IS_PRODUCTION, PROD_API_ORIGIN};
+export type {AppMode} from './env';
 
 let activeApiHost = DEV_API_HOST;
 const fallbackApiHost = !IS_PRODUCTION && Platform.OS === 'android'

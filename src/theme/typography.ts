@@ -53,7 +53,7 @@ export const textPresets: Record<string, Preset> = {
   chip: {fontSize: 10, fontWeight: '800', letterSpacing: 0.5},
   caption: {fontSize: 11, color: palette.inkTertiary},
   mono: {fontFamily: fontFamily.mono, fontWeight: '700', color: palette.ink},
-  monoBig: {fontFamily: fontFamily.mono, fontWeight: '800', fontSize: 24, color: palette.green700},
+  monoBig: {fontFamily: fontFamily.mono, fontWeight: '800', fontSize: 24, color: palette.primaryText},
   buttonLabel: {fontSize: 16, fontWeight: '800', letterSpacing: 0.5, color: palette.white},
 };
 

@@ -95,7 +95,7 @@ export const NotificationsScreen: React.FC = () => {
         right={
           unread > 0 ? (
             <Pressable onPress={markAll} hitSlop={8} testID="notifications-read-all">
-              <AppText size={12} weight="800" color={palette.green700}>
+              <AppText size={12} weight="800" color={palette.primaryText}>
                 MARK ALL READ
               </AppText>
             </Pressable>

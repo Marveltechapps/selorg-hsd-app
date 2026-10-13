@@ -12,7 +12,7 @@ export const OperatorCard: React.FC<{operator: Operator}> = ({operator}) => (
         {operator.name}
       </AppText>
       <View style={styles.badge}>
-        <AppText size={12} weight="700" color={palette.green700}>
+        <AppText size={12} weight="700" color={palette.primaryText}>
           {operator.role} · {operator.zone}
         </AppText>
       </View>

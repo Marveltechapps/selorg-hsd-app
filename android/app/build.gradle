@@ -72,7 +72,16 @@ def enableProguardInReleaseBuilds = false
  */
 def jscFlavor = 'org.webkit:android-jsc:+'
 
-def keystorePropertiesFile = rootProject.file("keystore.properties")
+// White-label: a plain build is Selorg. Partner brands opt in with -Pbrand=<key>,
+// which swaps the application id, overlays src/<key>/res and signs with
+// android/keystore-<key>.properties. Variant and task names stay the same.
+def brandApplicationIds = [selorg: "com.selorg.hhdapp", sodakku: "com.sodakku.hsd"]
+def brand = (findProperty("brand") ?: "selorg").toString()
+if (!brandApplicationIds.containsKey(brand)) {
+    throw new GradleException("Unknown brand '${brand}'. Known: ${brandApplicationIds.keySet().join(', ')}")
+}
+
+def keystorePropertiesFile = rootProject.file(brand == "selorg" ? "keystore.properties" : "keystore-${brand}.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
@@ -85,11 +94,18 @@ android {
 
     namespace "com.selorghsdscanner"
     defaultConfig {
-        applicationId "com.selorg.hhdapp"
+        applicationId brandApplicationIds[brand]
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 10
         versionName "1.0"
+    }
+    if (brand != "selorg") {
+        // Build-type source sets outrank main, so the brand's resources replace Selorg's.
+        sourceSets {
+            debug.res.srcDirs += "src/${brand}/res"
+            release.res.srcDirs += "src/${brand}/res"
+        }
     }
     signingConfigs {
         debug {
@@ -99,8 +115,8 @@ android {
             keyPassword 'android'
         }
         release {
-            // Credentials live in android/keystore.properties (gitignored).
-            // See keystore.properties.example; release builds fail below if absent.
+            // Credentials live in android/keystore.properties, or keystore-<brand>.properties
+            // for a partner brand (both gitignored); release builds fail below if absent.
             if (keystoreProperties.getProperty('storeFile')) {
                 storeFile file(keystoreProperties.getProperty('storeFile'))
                 storePassword keystoreProperties.getProperty('storePassword')
@@ -137,7 +153,19 @@ gradle.taskGraph.whenReady { graph ->
     if (graph.allTasks.any { it.name.toLowerCase().contains("release") }
             && !keystorePropertiesFile.exists()) {
         throw new GradleException(
-            "Missing android/keystore.properties - copy keystore.properties.example " +
-            "and fill in the release signing credentials before building a release.")
+            "Missing android/${keystorePropertiesFile.name} - copy keystore.properties.example " +
+            "and fill in the ${brand} release signing credentials before building a release.")
+    }
+    // The bundled JS must be the same brand as the native shell.
+    if (graph.allTasks.any { it.name.startsWith("createBundle") }) {
+        def generated = new File(rootProject.projectDir.parentFile, "src/brands/active.generated.ts")
+        def active = generated.exists() ? ((generated.text =~ /ACTIVE_BRAND_KEY\s*=\s*'([^']+)'/).with { it.find() ? it.group(1) : null }) : "selorg"
+        if (active != brand) {
+            throw new GradleException("Active JS brand '${active}' does not match -Pbrand=${brand}. Run: npm run brand:${brand}")
+        }
+        def apiOrigin = (generated.text =~ /ACTIVE_BRAND_API_ORIGIN\s*=\s*'([^']*)'/).with { it.find() ? it.group(1) : "" }
+        if (brand != "selorg" && !apiOrigin.startsWith("https://")) {
+            throw new GradleException("No API origin for ${brand}. Fill env/${brand}/.env and run: npm run brand:${brand}")
+        }
     }
 }

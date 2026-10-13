@@ -19,8 +19,9 @@ import {authActions} from '../../store/slices/authSlice';
 import {validateLoginIdentity} from '../../utils';
 import {palette} from '../../theme';
 import type {AuthStackParamList} from '../../types';
+import {brandAssets} from '../../brands';
 
-const logo = require('../../assets/images/selorg-logo.png');
+const logo = brandAssets.logo;
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 

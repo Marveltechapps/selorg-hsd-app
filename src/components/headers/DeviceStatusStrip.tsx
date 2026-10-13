@@ -9,8 +9,9 @@ import {
   selectBatteryLabel,
 } from '../../store/selectors';
 import {palette, radius, fontFamily} from '../../theme';
+import {brandAssets} from '../../brands';
 
-const logo = require('../../assets/images/selorg-logo.png');
+const logo = brandAssets.logo;
 
 const Chip: React.FC<{label: string; bg: string; color: string; dot?: boolean}> = ({
   label,

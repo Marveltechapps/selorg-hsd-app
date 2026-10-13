@@ -54,7 +54,7 @@ export const ProfileScreen: React.FC = () => {
     <Screen scroll padded contentStyle={[styles.content, contentStyle]}>
       <View style={styles.identity}>
         <View style={styles.avatar}>
-          <AppText size={26} weight="800" color={palette.white}>
+          <AppText size={26} weight="800" color={palette.onPrimary}>
             {operator.initials}
           </AppText>
         </View>
@@ -67,7 +67,7 @@ export const ProfileScreen: React.FC = () => {
               .filter(Boolean)
               .join(' · ')}
           </AppText>
-          <AppText size={12} color={palette.green700} weight="700" style={styles.savedTag}>
+          <AppText size={12} color={palette.primaryText} weight="700" style={styles.savedTag}>
             SAVED PROFILE
           </AppText>
         </View>

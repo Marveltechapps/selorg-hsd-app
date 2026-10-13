@@ -34,7 +34,7 @@ export const QtyBinCard: React.FC<QtyBinCardProps> = ({
           disabled={!canDecrement}
           style={[styles.step, !canDecrement && styles.stepOff]}
           testID="qty-minus">
-          <AppText size={20} weight="800" color={canDecrement ? palette.green700 : palette.inkTertiary}>
+          <AppText size={20} weight="800" color={canDecrement ? palette.primaryText : palette.inkTertiary}>
             −
           </AppText>
         </Pressable>
@@ -48,7 +48,7 @@ export const QtyBinCard: React.FC<QtyBinCardProps> = ({
           disabled={!canIncrement}
           style={[styles.step, !canIncrement && styles.stepOff]}
           testID="qty-plus">
-          <AppText size={20} weight="800" color={canIncrement ? palette.green700 : palette.inkTertiary}>
+          <AppText size={20} weight="800" color={canIncrement ? palette.primaryText : palette.inkTertiary}>
             +
           </AppText>
         </Pressable>
@@ -58,7 +58,7 @@ export const QtyBinCard: React.FC<QtyBinCardProps> = ({
       <AppText size={13} weight="700" color={palette.inkSecondary}>
         BIN
       </AppText>
-      <AppText size={22} weight="800" color={palette.green700} style={styles.mono}>
+      <AppText size={22} weight="800" color={palette.primaryText} style={styles.mono}>
         {bin || '—'}
       </AppText>
     </View>

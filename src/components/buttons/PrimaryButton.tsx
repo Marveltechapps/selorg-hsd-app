@@ -42,7 +42,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
       ]}>
       <AppText
         preset="buttonLabel"
-        color={dashed ? palette.green700 : palette.white}
+        color={dashed ? palette.primaryText : palette.onPrimary}
         style={dashed && styles.dashedLabel}>
         {label}
       </AppText>
