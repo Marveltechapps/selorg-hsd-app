@@ -21,5 +21,6 @@
 -keep class com.reactnativecommunity.asyncstorage.** { *; }
 -keep class com.oblador.keychain.** { *; }
 -keep class com.reactnativekeychain.** { *; }
+-keep class com.reactnativecommunity.geolocation.** { *; }
 -keepclasseswithmembernames class * { native <methods>; }
 -dontwarn com.facebook.react.**

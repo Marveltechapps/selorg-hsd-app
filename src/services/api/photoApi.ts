@@ -12,7 +12,7 @@ function fileUri(path: string): string {
 export const photoApi = {
   async upload(params: {
     uri: string;
-    bagId: string;
+    bagId?: string;
     orderId: string;
     mimeType?: string;
     idempotencyKey?: string;
@@ -23,7 +23,9 @@ export const photoApi = {
     }
     const form = new FormData();
     form.append('orderId', params.orderId);
-    form.append('bagId', params.bagId);
+    if (params.bagId) {
+      form.append('bagId', params.bagId);
+    }
     form.append('photo', {
       uri: fileUri(params.uri),
       name: 'bag-photo.jpg',

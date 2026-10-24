@@ -233,6 +233,9 @@ const HANDOVER_COPY: Record<string, string> = {
   ACTIVE_ORDER_IN_PROGRESS: 'Finish your current order before ending your shift.',
   SHIFT_NOT_STARTED: 'Start your shift to receive orders.',
   OUTSIDE_SHIFT_WINDOW: 'Your shift is not running right now.',
+  LOCATION_REQUIRED: 'Turn on location. A shift can only start at the store.',
+  OUTSIDE_GEOFENCE: 'You are too far from the store to start this shift.',
+  MOCK_LOCATION: 'Turn off mock location before starting your shift.',
 };
 
 export function mapHhdScanMessage(code?: string, fallback?: string): string {

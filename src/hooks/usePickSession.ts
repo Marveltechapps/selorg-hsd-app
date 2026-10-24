@@ -100,7 +100,7 @@ export function usePickSession() {
     }
     const {id} = await photoApi.upload({
       uri,
-      bagId: pick.order.bag.code,
+      ...(pick.order.bag.code ? {bagId: pick.order.bag.code} : {}),
       orderId: pick.order.id,
     });
     await photoApi.verify(id);
