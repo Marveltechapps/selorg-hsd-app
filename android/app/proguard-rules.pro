@@ -8,3 +8,18 @@
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
 # Add any project specific keep options here:
+
+# React Native, Hermes, and the native modules this app links.
+-keep class com.facebook.hermes.unicode.** { *; }
+-keep class com.facebook.jni.** { *; }
+-keep class com.facebook.react.bridge.** { *; }
+-keep class com.facebook.react.turbomodule.** { *; }
+-keep class com.facebook.react.uimanager.** { *; }
+-keep class com.swmansion.gesturehandler.** { *; }
+-keep class com.swmansion.rnscreens.** { *; }
+-keep class com.mrousavy.camera.** { *; }
+-keep class com.reactnativecommunity.asyncstorage.** { *; }
+-keep class com.oblador.keychain.** { *; }
+-keep class com.reactnativekeychain.** { *; }
+-keepclasseswithmembernames class * { native <methods>; }
+-dontwarn com.facebook.react.**

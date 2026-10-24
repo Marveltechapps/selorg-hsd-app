@@ -5,13 +5,14 @@ import {
   PROD_API_BASE_URL,
   PROD_API_ORIGIN,
 } from './env';
+import {DEV_API_HOST as LOCAL_DEV_HOST} from './dev-host.local';
 
 /**
  * Dev API host:
  * - Explicit DEV_API_HOST env wins
+ * - Else the address in dev-host.local.ts
  * - Else Metro packager host when it is a LAN address
- * - Android physical device → PC Wi-Fi address (loopback reverse is unreliable)
- * - iOS simulator → localhost
+ * - Else localhost
  */
 const envHost =
   typeof globalThis !== 'undefined' &&
@@ -39,48 +40,31 @@ const getMetroHost = (): string => {
   }
 };
 
-const LAN_FALLBACK_HOST = '192.168.0.14';
+const localDevHost = typeof LOCAL_DEV_HOST === 'string' ? LOCAL_DEV_HOST.trim() : '';
 
 const resolveDevApiHost = (): string => {
   const metroHost = getMetroHost();
   const fromEnv = typeof envHost === 'string' ? envHost.trim() : '';
   if (fromEnv) return fromEnv;
+  if (localDevHost) return localDevHost;
 
   // Metro on a real LAN address means the phone already reached this PC that way.
   if (metroHost && !isLoopbackHost(metroHost)) {
     return metroHost;
   }
 
-  // Wireless ADB often loads Metro via localhost reverse, but that same reverse
-  // does not deliver API traffic to port 3333. Use the PC's Wi-Fi address.
-  if (Platform.OS === 'android') {
-    return LAN_FALLBACK_HOST;
-  }
   return 'localhost';
 };
 
 const DEV_API_HOST = resolveDevApiHost();
 const DEV_API_PORT = envPort || '3333';
 
-/**
- * On a network failure the client tries the other host once: LAN first, then
- * 127.0.0.1 while `adb reverse tcp:3333` is active.
- */
-export type AppMode = 'development' | 'production';
-
-/** 'production' hits the live API from a debug build; 'development' keeps local hosts in release. */
-const APP_MODE_OVERRIDE: AppMode | '' = '';
-
-export const APP_MODE: AppMode = APP_MODE_OVERRIDE || (__DEV__ ? 'development' : 'production');
-export const IS_PRODUCTION = APP_MODE === 'production';
-
-/** Same selorg-service origin the Picker app uses in release builds. */
-export const PROD_API_ORIGIN = 'https://api.selorg.com';
-
 let activeApiHost = DEV_API_HOST;
 const fallbackApiHost = !IS_PRODUCTION && Platform.OS === 'android'
   ? isLoopbackHost(DEV_API_HOST)
-    ? LAN_FALLBACK_HOST
+    ? localDevHost && localDevHost !== DEV_API_HOST
+      ? localDevHost
+      : null
     : '127.0.0.1'
   : null;
 

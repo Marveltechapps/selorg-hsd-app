@@ -19,6 +19,19 @@ interface RequestOptions {
   skipRefresh?: boolean;
   /** Return `{ data, pagination }` instead of unwrapping data only. */
   withPagination?: boolean;
+  /** The dev-host switch already consumed the one safe retry. */
+  hostFailoverUsed?: boolean;
+}
+
+/** Reads and writes that carry an idempotency key can be sent again. Other writes may already have been saved. */
+function canRetry(opts: RequestOptions): boolean {
+  if (opts.retry === false) return false;
+  const method = String(opts.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+  const headers = opts.headers || {};
+  const key =
+    headers['Idempotency-Key'] || headers['idempotency-key'] || headers['X-Idempotency-Key'];
+  return typeof key === 'string' && key.trim().length > 0;
 }
 
 export interface PaginationMeta {
@@ -185,11 +198,20 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
     if ((err as Error).name === 'AbortError') {
       throw normaliseError(0, 'timeout', 'The request timed out.');
     }
-    if (!(err instanceof SyntaxError) && apiHost.useFallback()) {
+    if (
+      canRetry(opts) &&
+      !opts.hostFailoverUsed &&
+      !(err instanceof SyntaxError) &&
+      apiHost.useFallback()
+    ) {
       socketService.reconnect();
-      return raw<T>(path, opts);
+      return raw<T>(path, {...opts, hostFailoverUsed: true, retry: false});
     }
-    throw normaliseError(0, 'network', 'Network unavailable.');
+    const networkError = normaliseError(0, 'network', 'Network unavailable.');
+    if (opts.hostFailoverUsed) {
+      (networkError as ApiError & {failoverAttempted?: boolean}).failoverAttempted = true;
+    }
+    throw networkError;
   } finally {
     clearTimeout(timeout);
   }
@@ -200,8 +222,12 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     const {payload} = await raw<T>(path, opts);
     return payload;
   } catch (err) {
-    const e = err as ApiError;
-    if (opts.retry !== false && (e.code === 'network' || e.code === 'timeout')) {
+    const e = err as ApiError & {failoverAttempted?: boolean};
+    if (
+      canRetry(opts) &&
+      !e.failoverAttempted &&
+      (e.code === 'network' || e.code === 'timeout')
+    ) {
       const {payload} = await raw<T>(path, {...opts, retry: false});
       return payload;
     }
@@ -217,8 +243,12 @@ async function requestPaginated<T>(
     const {payload, pagination} = await raw<T>(path, opts);
     return {items: payload, pagination};
   } catch (err) {
-    const e = err as ApiError;
-    if (opts.retry !== false && (e.code === 'network' || e.code === 'timeout')) {
+    const e = err as ApiError & {failoverAttempted?: boolean};
+    if (
+      canRetry(opts) &&
+      !e.failoverAttempted &&
+      (e.code === 'network' || e.code === 'timeout')
+    ) {
       const {payload, pagination} = await raw<T>(path, {...opts, retry: false});
       return {items: payload, pagination};
     }
