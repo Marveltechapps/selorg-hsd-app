@@ -189,16 +189,20 @@ export function mapOrderQueue(raw: Record<string, unknown> | null | undefined): 
 
 export function mapCompletedOrder(raw: Record<string, unknown>): CompletedOrder {
   const rack = (raw.rack as Record<string, unknown> | null) ?? null;
+  // Backend `mapOrderView` exposes top-level `units` / `lines`. `scanSummary` is legacy/optional.
   const scan = (raw.scanSummary as Record<string, unknown> | null) ?? null;
+  const units = Number(raw.units ?? scan?.units ?? raw.unitCount ?? 0);
+  const lines = Number(raw.lines ?? scan?.lines ?? raw.lineCount ?? 0);
   return {
     id: String(raw.id ?? raw.orderId ?? ''),
     completedAt: isoOrNull(raw.completedAt),
-    acceptedAt: isoOrNull(raw.acceptedAt),
+    // Backend sends `assignedAt`; `acceptedAt` is not a contract field.
+    acceptedAt: isoOrNull(raw.acceptedAt) ?? isoOrNull(raw.assignedAt),
     rackCode: String(rack?.code ?? ''),
     rider: String(rack?.rider ?? ''),
-    units: Number(scan?.units ?? raw.units ?? 0),
-    lines: Number(scan?.lines ?? raw.lines ?? 0),
-    scannedUnits: Number(scan?.scannedUnits ?? 0),
+    units,
+    lines,
+    scannedUnits: Number(scan?.scannedUnits ?? units),
     notFoundLines: Number(scan?.notFoundLines ?? 0),
     substitutedLines: Number(scan?.substitutedLines ?? 0),
     pickTimeSeconds: raw.pickTimeSeconds != null ? Number(raw.pickTimeSeconds) : undefined,
