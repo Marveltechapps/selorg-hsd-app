@@ -60,7 +60,7 @@ const CompletedOrderRow: React.FC<{order: CompletedOrder}> = ({order}) => {
         {order.rider ? `Rider ${order.rider}` : 'Handed over'}
       </AppText>
       <AppText size={12} color={palette.inkSecondary}>
-        {`${order.scannedUnits}/${order.units} units · ${order.lines} lines${pickTime ? ` · ${pickTime}` : ''}`}
+        {`${order.scannedUnits == null ? `${order.units} units` : `${order.scannedUnits}/${order.units} units`} · ${order.lines} lines${pickTime ? ` · ${pickTime}` : ''}`}
       </AppText>
       {exceptions.length ? (
         <AppText size={12} color={palette.warningDeep}>

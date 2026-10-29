@@ -105,7 +105,7 @@ export interface CompletedOrder {
   rider: string;
   units: number;
   lines: number;
-  scannedUnits: number;
+  scannedUnits: number | null;
   notFoundLines: number;
   substitutedLines: number;
   pickTimeSeconds?: number;

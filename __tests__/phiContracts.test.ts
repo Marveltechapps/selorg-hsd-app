@@ -1,12 +1,11 @@
 /**
- * PHI-05 / PHI-09: HSD contract alignment for pickTime typing and completion mapping.
+ * PHI-05 / PHI-09 / NEW-05: HSD contract alignment for pickTime and completion mapping.
  */
 import {mapCompletedOrder} from '../src/services/api/mappers';
 import {rackApi} from '../src/services/api/rackApi';
 
 describe('PHI-05 rack pickTime type', () => {
   it('accepts numeric pickTime in the rackApi scan params type', () => {
-    // Compile-time contract: number is assignable. Runtime shape check for callers.
     const params: Parameters<typeof rackApi.scan>[0] = {
       qrCode: 'Rack-A1-Slot1',
       orderId: 'ORD-1',
@@ -17,7 +16,7 @@ describe('PHI-05 rack pickTime type', () => {
   });
 });
 
-describe('PHI-09 completed order mapping', () => {
+describe('PHI-09 / NEW-05 completed order mapping', () => {
   it('maps top-level units/lines from the backend contract', () => {
     const mapped = mapCompletedOrder({
       id: 'ORD-9',
@@ -31,7 +30,7 @@ describe('PHI-09 completed order mapping', () => {
     expect(mapped.id).toBe('ORD-9');
     expect(mapped.units).toBe(12);
     expect(mapped.lines).toBe(4);
-    expect(mapped.scannedUnits).toBe(12);
+    expect(mapped.scannedUnits).toBeNull();
     expect(mapped.acceptedAt).toBe('2026-10-28T09:50:00.000Z');
     expect(mapped.rackCode).toBe('Rack-A1-Slot2');
   });
@@ -45,6 +44,7 @@ describe('PHI-09 completed order mapping', () => {
     expect(mapped.units).toBe(0);
     expect(mapped.lines).toBe(0);
     expect(mapped.acceptedAt).toBeNull();
+    expect(mapped.scannedUnits).toBeNull();
     expect(mapped.notFoundLines).toBe(0);
   });
 
@@ -57,5 +57,20 @@ describe('PHI-09 completed order mapping', () => {
     });
     expect(mapped.units).toBe(8);
     expect(mapped.lines).toBe(3);
+  });
+
+  it('NEW-05: without scanSummary scannedUnits is null', () => {
+    const mapped = mapCompletedOrder({ id: 'ORD-12', units: 5, lines: 2 });
+    expect(mapped.scannedUnits).toBeNull();
+  });
+
+  it('NEW-05: with scanSummary.scannedUnits = 3 maps to 3', () => {
+    const mapped = mapCompletedOrder({
+      id: 'ORD-13',
+      units: 5,
+      lines: 2,
+      scanSummary: { scannedUnits: 3 },
+    });
+    expect(mapped.scannedUnits).toBe(3);
   });
 });

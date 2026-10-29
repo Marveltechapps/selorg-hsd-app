@@ -202,7 +202,7 @@ export function mapCompletedOrder(raw: Record<string, unknown>): CompletedOrder 
     rider: String(rack?.rider ?? ''),
     units,
     lines,
-    scannedUnits: Number(scan?.scannedUnits ?? units),
+    scannedUnits: scan?.scannedUnits != null ? Number(scan.scannedUnits) : null,
     notFoundLines: Number(scan?.notFoundLines ?? 0),
     substitutedLines: Number(scan?.substitutedLines ?? 0),
     pickTimeSeconds: raw.pickTimeSeconds != null ? Number(raw.pickTimeSeconds) : undefined,
