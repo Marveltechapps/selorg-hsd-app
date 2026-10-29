@@ -62,6 +62,7 @@ class SocketService {
       'assignment:cancelled',
       'notification:new',
       'realtime:ready',
+      'hub:changed',
     ].forEach(event => {
       this.socket?.on(event, fan(event));
     });

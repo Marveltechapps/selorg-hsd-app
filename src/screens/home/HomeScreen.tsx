@@ -39,6 +39,7 @@ const QUEUE_EVENTS = [
   'assignment:released',
   'assignment:completed',
   'assignment:cancelled',
+  'hub:changed',
 ];
 
 function errorText(e: unknown, fallback: string): string {
