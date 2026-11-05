@@ -47,6 +47,17 @@ function normaliseError(status: number, code: string, message: string): ApiError
   return {status, code, message};
 }
 
+/**
+ * True only for a dropped connection. A TypeError from our own code, or an HTTP
+ * body we could not parse, must not be shown as "Network unavailable."
+ */
+function isTransportFailure(err: unknown): boolean {
+  const message = String((err as Error | undefined)?.message || '');
+  return /network request failed|failed to fetch|network error|internet connection appears to be offline/i.test(
+    message,
+  );
+}
+
 const PUBLIC_NO_REFRESH = [
   '/auth/send-otp',
   '/auth/resend-otp',
@@ -155,7 +166,19 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
     });
 
     const text = await res.text();
-    const data = text ? JSON.parse(text) : null;
+    let data: any = null;
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        // The server answered. A non-JSON page is not a dropped connection.
+        throw normaliseError(
+          res.status || 502,
+          'bad_response',
+          res.ok ? 'Unexpected response from the server.' : `Request failed (${res.status})`,
+        );
+      }
+    }
 
     if (!res.ok) {
       const code: string = data?.error?.appCode ?? data?.code ?? 'http_error';
@@ -198,14 +221,14 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
     if ((err as Error).name === 'AbortError') {
       throw normaliseError(0, 'timeout', 'The request timed out.');
     }
-    if (
-      canRetry(opts) &&
-      !opts.hostFailoverUsed &&
-      !(err instanceof SyntaxError) &&
-      apiHost.useFallback()
-    ) {
+    const transport = isTransportFailure(err);
+    if (transport && canRetry(opts) && !opts.hostFailoverUsed && apiHost.useFallback()) {
       socketService.reconnect();
       return raw<T>(path, {...opts, hostFailoverUsed: true, retry: false});
+    }
+    if (!transport) {
+      const message = String((err as Error)?.message || '').trim();
+      throw normaliseError(0, 'client', message || 'Request failed.');
     }
     const networkError = normaliseError(0, 'network', 'Network unavailable.');
     if (opts.hostFailoverUsed) {

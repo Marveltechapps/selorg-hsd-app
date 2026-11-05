@@ -98,12 +98,11 @@ export function usePickSession() {
     if (!uri) {
       throw new Error('Capture a photo first');
     }
-    const {id} = await photoApi.upload({
+    await photoApi.uploadAndConfirm({
       uri,
       ...(pick.order.bag.code ? {bagId: pick.order.bag.code} : {}),
       orderId: pick.order.id,
     });
-    await photoApi.verify(id);
   }, [pick.order.bag.code, pick.order.id, pick.photoUri]);
 
   /** READY FOR NEXT ORDER */

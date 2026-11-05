@@ -222,7 +222,9 @@ export const LiveCamera: React.FC<LiveCameraProps> = ({
         if (!nativeRef.current) {
           throw new Error('Camera is not ready');
         }
-        const photo = await nativeRef.current.takePhoto({flash: 'off'});
+        // Preview JPEG stays small enough to upload as JSON. A full-sensor
+        // still was failing on Android as "Network unavailable" while online.
+        const photo = await nativeRef.current.takeSnapshot({quality: 72});
         return {path: photo.path};
       },
     };
