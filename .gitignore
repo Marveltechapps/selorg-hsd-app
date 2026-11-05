@@ -16,3 +16,9 @@ local.properties
 
 # Machine-specific dev API host. The committed file stays empty.
 # src/config/dev-host.local.ts
+
+# Local API mode. Commit .env.example only.
+.env
+.env.*
+.env.bak
+!.env.example
