@@ -68,12 +68,6 @@ const fallbackApiHost = !IS_PRODUCTION && Platform.OS === 'android'
     : '127.0.0.1'
   : null;
 
-const devOrigin = () => `http://${activeApiHost}:${DEV_API_PORT}`;
-
-if (__DEV__) {
-  console.log('[HSD] API', `${devOrigin()}/api/v1/hhd`);
-}
-
 export const apiHost = {
   baseUrl: () =>
     IS_PRODUCTION

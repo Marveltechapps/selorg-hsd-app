@@ -4,3 +4,28 @@ extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autoli
 rootProject.name = 'SelorgHSDScanner'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')
+
+// Native outputs go to a short path. The OneDrive checkout exceeds the
+// 260-character ninja object-path limit, and this root is not shared with
+// the picker or rider builds.
+def nativeOutputIndex = 0
+gradle.beforeProject { project ->
+    if (project.parent == null) {
+        return
+    }
+    nativeOutputIndex += 1
+    def moduleId = String.format("%02x", nativeOutputIndex)
+    ["com.android.application", "com.android.library"].each { pluginId ->
+        project.pluginManager.withPlugin(pluginId) {
+            project.layout.buildDirectory.set(new File("C:/nh/${moduleId}"))
+            def androidExt = project.extensions.findByName("android")
+            if (androidExt != null) {
+                androidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("C:/xh/${moduleId}")
+                def args = androidExt.defaultConfig.externalNativeBuild.cmake.arguments
+                if (!args.any { it.toString().startsWith("-DCMAKE_OBJECT_PATH_MAX=") }) {
+                    args.add("-DCMAKE_OBJECT_PATH_MAX=240")
+                }
+            }
+        }
+    }
+}
