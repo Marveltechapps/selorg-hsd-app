@@ -88,7 +88,7 @@ android {
         applicationId "com.selorg.hhdapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 10
+        versionCode 11
         versionName "1.0"
     }
     signingConfigs {
@@ -140,4 +140,29 @@ gradle.taskGraph.whenReady { graph ->
             "Missing android/keystore.properties - copy keystore.properties.example " +
             "and fill in the release signing credentials before building a release.")
     }
+}
+
+// Copy signed release artifacts to a short path outside OneDrive/sandbox.
+def exportReleaseArtifacts = tasks.register("exportReleaseArtifacts") {
+    doLast {
+        def destDir = file("C:/hsd-out")
+        destDir.mkdirs()
+        def apk = file("$buildDir/outputs/apk/release/app-release.apk")
+        def aab = file("$buildDir/outputs/bundle/release/app-release.aab")
+        if (apk.exists()) {
+            copy { from apk; into destDir; rename { "selorg-hsd-app-release.apk" } }
+            logger.lifecycle("Exported APK -> ${new File(destDir, 'selorg-hsd-app-release.apk').absolutePath}")
+        } else {
+            logger.warn("APK not found at ${apk.absolutePath}")
+        }
+        if (aab.exists()) {
+            copy { from aab; into destDir; rename { "selorg-hsd-app-release.aab" } }
+            logger.lifecycle("Exported AAB -> ${new File(destDir, 'selorg-hsd-app-release.aab').absolutePath}")
+        } else {
+            logger.warn("AAB not found at ${aab.absolutePath}")
+        }
+    }
+}
+tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
+    finalizedBy(exportReleaseArtifacts)
 }
