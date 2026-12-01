@@ -1,0 +1,12 @@
+
+
+
+# Local HSD env — do not commit. Copy from .env.example.
+# APP_MODE=production points Metro debug builds at the live API.
+APP_MODE=production
+DEV_API_BASE_URL=http://127.0.0.1:3333/api/v1/hhd
+PROD_API_BASE_URL=https://api.selorg.com/api/v1/hhd
+API_BASE_URL=https://api.selorg.com/api/v1/hhd
+
+
+

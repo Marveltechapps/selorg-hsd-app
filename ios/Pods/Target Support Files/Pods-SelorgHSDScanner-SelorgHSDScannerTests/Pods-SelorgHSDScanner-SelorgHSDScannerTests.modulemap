@@ -1,0 +1,6 @@
+module Pods_SelorgHSDScanner_SelorgHSDScannerTests {
+  umbrella header "Pods-SelorgHSDScanner-SelorgHSDScannerTests-umbrella.h"
+
+  export *
+  module * { export * }
+}

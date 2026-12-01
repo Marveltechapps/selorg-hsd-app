@@ -1,4 +1,4 @@
-import { resolveAppMode } from '../src/config/env';
+import { ensureHhdApiBase, resolveAppMode } from '../src/config/env';
 
 describe('HSD APP_MODE resolution', () => {
   it('debug builds select development when override is empty', () => {
@@ -23,5 +23,23 @@ describe('HSD APP_MODE resolution', () => {
 
   it('explicit development override wins in release', () => {
     expect(resolveAppMode(false, 'development')).toBe('development');
+  });
+});
+
+describe('HSD API base', () => {
+  it('appends /hhd when the base stops at /api/v1', () => {
+    expect(ensureHhdApiBase('https://api.selorg.com/api/v1')).toBe(
+      'https://api.selorg.com/api/v1/hhd',
+    );
+  });
+
+  it('leaves an HHD base unchanged', () => {
+    expect(ensureHhdApiBase('https://api.selorg.com/api/v1/hhd/')).toBe(
+      'https://api.selorg.com/api/v1/hhd',
+    );
+  });
+
+  it('uses the HHD fallback when the base is empty', () => {
+    expect(ensureHhdApiBase('')).toBe('https://api.selorg.com/api/v1/hhd');
   });
 });

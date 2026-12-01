@@ -50,9 +50,29 @@ export const IS_PRODUCTION = APP_MODE === 'production';
 const PROD_ORIGIN_FALLBACK = 'https://api.selorg.com';
 const PROD_BASE_FALLBACK = `${PROD_ORIGIN_FALLBACK}/api/v1/hhd`;
 
+/**
+ * HHD auth is mounted at /api/v1/hhd. A base that stops at /api/v1 posts to
+ * /api/v1/auth/send-otp, which the API answers with
+ * "Route #/api/v1/auth/send-otp not found".
+ */
+export function ensureHhdApiBase(url: string): string {
+  const trimmed = trimUrl(url);
+  if (!trimmed) {
+    return PROD_BASE_FALLBACK;
+  }
+  if (/\/api\/v1\/hhd$/i.test(trimmed)) {
+    return trimmed;
+  }
+  if (/\/api\/v1$/i.test(trimmed)) {
+    return `${trimmed}/hhd`;
+  }
+  return trimmed;
+}
+
 /** HSD/HHD routes are mounted at /api/v1/hhd. */
-export const PROD_API_BASE_URL =
-  trimUrl(ENV_PROD_API_BASE_URL) || trimUrl(ENV_API_BASE_URL) || PROD_BASE_FALLBACK;
+export const PROD_API_BASE_URL = ensureHhdApiBase(
+  trimUrl(ENV_PROD_API_BASE_URL) || trimUrl(ENV_API_BASE_URL) || PROD_BASE_FALLBACK,
+);
 
 /** Production backend origin (selorg-service behind https://api.selorg.com). */
 export const PROD_API_ORIGIN = (() => {

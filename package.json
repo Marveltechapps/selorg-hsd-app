@@ -4,9 +4,9 @@
   "private": true,
   "scripts": {
     "android": "npm run reverse && react-native run-android",
-    "reverse": "adb reverse tcp:8081 tcp:8081 && adb reverse tcp:3333 tcp:3333",
-    "ios": "react-native run-ios",
-    "start": "react-native start",
+    "reverse": "adb reverse tcp:8084 tcp:8084 && adb reverse tcp:3333 tcp:3333",
+    "ios": "react-native run-ios --port 8084",
+    "start": "react-native start --port 8084",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "tsc": "tsc --noEmit",
     "test": "jest"

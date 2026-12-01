@@ -72,7 +72,7 @@ export const OtpScreen: React.FC<Props> = ({navigation}) => {
   const backendError = auth.error && !otpError ? auth.error : null;
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
