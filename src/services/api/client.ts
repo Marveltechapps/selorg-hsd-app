@@ -1,6 +1,7 @@
 import {apiHost, config} from '../../config/config';
 import {storageService} from '../storage/storageService';
 import {socketService} from '../socket/socketService';
+import {reviewDemoResponse} from '../../demo/reviewDemo';
 import type {ApiError} from '../../types';
 import {isAccessRevokedCode, notifyUnauthorized} from './sessionExpiry';
 import {ASSIGNMENT_EXPIRED_CODE, notifyAssignmentExpired} from './assignmentExpiry';
@@ -150,11 +151,21 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
   );
 
   try {
+    const auth = await authHeader(opts.skipAuth);
+    const demo = reviewDemoResponse(
+      opts.method ?? 'GET',
+      path,
+      opts.body,
+      auth.Authorization?.replace('Bearer ', '') ?? null,
+    );
+    if (demo) {
+      return demo as RawResult<T>;
+    }
     const res = await fetch(`${apiHost.baseUrl()}${path}`, {
       method: opts.method ?? 'GET',
       headers: {
         ...(opts.form ? {} : {'Content-Type': 'application/json'}),
-        ...(await authHeader(opts.skipAuth)),
+        ...auth,
         ...opts.headers,
       },
       body: opts.form

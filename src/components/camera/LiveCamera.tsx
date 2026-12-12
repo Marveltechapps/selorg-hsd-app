@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ActivityIndicator, AppState, Linking, StyleSheet, View} from 'react-native';
+import {ActivityIndicator, AppState, Linking, Platform, StyleSheet, View} from 'react-native';
 import {useIsFocused} from '@react-navigation/native';
 import {
   Camera,
@@ -295,6 +295,8 @@ export const LiveCamera: React.FC<LiveCameraProps> = ({
         device={device}
         isActive={isActive}
         photo={enablePhoto}
+        // iOS takeSnapshot() reads the latest video frame and fails without this output.
+        video={enablePhoto && Platform.OS === 'ios'}
         // CameraX drops enableTorch() on a camera that is not open yet while vision-camera
         // still records the torch as on, so only request it once the session has started.
         torch={torchOn && hasTorch && isActive && started ? 'on' : 'off'}
