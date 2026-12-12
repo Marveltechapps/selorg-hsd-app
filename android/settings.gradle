@@ -4,3 +4,60 @@ extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autoli
 rootProject.name = 'SelorgHSDScanner'
 include ':app'
 includeBuild('../node_modules/@react-native/gradle-plugin')
+
+// Rebuild react-android + hermes-android from source so ELF LOAD segments are
+// 16 KB-aligned. Prebuilt Maven artifacts for RN 0.75.4 are 4 KB.
+// Use a no-space path copy: Hermes CMake fails when the project path contains spaces.
+// For 16 KB page release builds, run: node scripts/prepare-rn-16kb-source.js
+// Windows Gradle resolves "/tmp/..." to "C:/tmp/..."; prepare script writes there.
+def rnFromSourceDir = file("C:/tmp/rn-075-hsd")
+if (!rnFromSourceDir.exists()) {
+    rnFromSourceDir = file("/tmp/rn-075-hsd")
+}
+if (rnFromSourceDir.exists()) {
+    includeBuild(rnFromSourceDir) {
+        dependencySubstitution {
+            substitute(module("com.facebook.react:react-android"))
+                    .using(project(":packages:react-native:ReactAndroid"))
+            substitute(module("com.facebook.react:react-native"))
+                    .using(project(":packages:react-native:ReactAndroid"))
+            substitute(module("com.facebook.react:hermes-android"))
+                    .using(project(":packages:react-native:ReactAndroid:hermes-engine"))
+            substitute(module("com.facebook.react:hermes-engine"))
+                    .using(project(":packages:react-native:ReactAndroid:hermes-engine"))
+        }
+    }
+} else {
+    println("WARN: /tmp/rn-075-hsd missing — using Maven RN artifacts (OK for 4 KB page devices).")
+}
+
+// Native outputs go to a short path. The OneDrive checkout exceeds the
+// 260-character ninja object-path limit, and this root is not shared with
+// the picker or rider builds.
+def isWindows = System.getProperty("os.name").toLowerCase().contains("windows")
+def nativeBuildRoot = isWindows ? "C:/nh" : "/tmp/selorg-hsd-nh"
+def nativeStagingRoot = isWindows ? "C:/xh" : "/tmp/selorg-hsd-xh"
+def nativeOutputIndex = 0
+gradle.beforeProject { project ->
+    if (project.parent == null) {
+        return
+    }
+    nativeOutputIndex += 1
+    def moduleId = String.format("%02x", nativeOutputIndex)
+    ["com.android.application", "com.android.library"].each { pluginId ->
+        project.pluginManager.withPlugin(pluginId) {
+            project.layout.buildDirectory.set(new File("${nativeBuildRoot}/${moduleId}"))
+            def androidExt = project.extensions.findByName("android")
+            if (androidExt != null) {
+                androidExt.externalNativeBuild.cmake.buildStagingDirectory = new File("${nativeStagingRoot}/${moduleId}")
+                def args = androidExt.defaultConfig.externalNativeBuild.cmake.arguments
+                if (!args.any { it.toString().startsWith("-DCMAKE_OBJECT_PATH_MAX=") }) {
+                    args.add("-DCMAKE_OBJECT_PATH_MAX=240")
+                }
+                if (!args.any { it.toString().contains("ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES") }) {
+                    args.add("-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+                }
+            }
+        }
+    }
+}

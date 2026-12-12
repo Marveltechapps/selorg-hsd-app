@@ -1,6 +1,7 @@
 import {apiHost, config} from '../../config/config';
 import {storageService} from '../storage/storageService';
 import {socketService} from '../socket/socketService';
+import {reviewDemoResponse} from '../../demo/reviewDemo';
 import type {ApiError} from '../../types';
 import {isAccessRevokedCode, notifyUnauthorized} from './sessionExpiry';
 import {ASSIGNMENT_EXPIRED_CODE, notifyAssignmentExpired} from './assignmentExpiry';
@@ -19,6 +20,19 @@ interface RequestOptions {
   skipRefresh?: boolean;
   /** Return `{ data, pagination }` instead of unwrapping data only. */
   withPagination?: boolean;
+  /** The dev-host switch already consumed the one safe retry. */
+  hostFailoverUsed?: boolean;
+}
+
+/** Reads and writes that carry an idempotency key can be sent again. Other writes may already have been saved. */
+function canRetry(opts: RequestOptions): boolean {
+  if (opts.retry === false) return false;
+  const method = String(opts.method || 'GET').toUpperCase();
+  if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') return true;
+  const headers = opts.headers || {};
+  const key =
+    headers['Idempotency-Key'] || headers['idempotency-key'] || headers['X-Idempotency-Key'];
+  return typeof key === 'string' && key.trim().length > 0;
 }
 
 export interface PaginationMeta {
@@ -32,6 +46,17 @@ export interface PaginationMeta {
 
 function normaliseError(status: number, code: string, message: string): ApiError {
   return {status, code, message};
+}
+
+/**
+ * True only for a dropped connection. A TypeError from our own code, or an HTTP
+ * body we could not parse, must not be shown as "Network unavailable."
+ */
+function isTransportFailure(err: unknown): boolean {
+  const message = String((err as Error | undefined)?.message || '');
+  return /network request failed|failed to fetch|network error|internet connection appears to be offline/i.test(
+    message,
+  );
 }
 
 const PUBLIC_NO_REFRESH = [
@@ -126,11 +151,21 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
   );
 
   try {
+    const auth = await authHeader(opts.skipAuth);
+    const demo = reviewDemoResponse(
+      opts.method ?? 'GET',
+      path,
+      opts.body,
+      auth.Authorization?.replace('Bearer ', '') ?? null,
+    );
+    if (demo) {
+      return demo as RawResult<T>;
+    }
     const res = await fetch(`${apiHost.baseUrl()}${path}`, {
       method: opts.method ?? 'GET',
       headers: {
         ...(opts.form ? {} : {'Content-Type': 'application/json'}),
-        ...(await authHeader(opts.skipAuth)),
+        ...auth,
         ...opts.headers,
       },
       body: opts.form
@@ -142,7 +177,19 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
     });
 
     const text = await res.text();
-    const data = text ? JSON.parse(text) : null;
+    let data: any = null;
+    if (text) {
+      try {
+        data = JSON.parse(text);
+      } catch {
+        // The server answered. A non-JSON page is not a dropped connection.
+        throw normaliseError(
+          res.status || 502,
+          'bad_response',
+          res.ok ? 'Unexpected response from the server.' : `Request failed (${res.status})`,
+        );
+      }
+    }
 
     if (!res.ok) {
       const code: string = data?.error?.appCode ?? data?.code ?? 'http_error';
@@ -185,11 +232,20 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
     if ((err as Error).name === 'AbortError') {
       throw normaliseError(0, 'timeout', 'The request timed out.');
     }
-    if (!(err instanceof SyntaxError) && apiHost.useFallback()) {
+    const transport = isTransportFailure(err);
+    if (transport && canRetry(opts) && !opts.hostFailoverUsed && apiHost.useFallback()) {
       socketService.reconnect();
-      return raw<T>(path, opts);
+      return raw<T>(path, {...opts, hostFailoverUsed: true, retry: false});
     }
-    throw normaliseError(0, 'network', 'Network unavailable.');
+    if (!transport) {
+      const message = String((err as Error)?.message || '').trim();
+      throw normaliseError(0, 'client', message || 'Request failed.');
+    }
+    const networkError = normaliseError(0, 'network', 'Network unavailable.');
+    if (opts.hostFailoverUsed) {
+      (networkError as ApiError & {failoverAttempted?: boolean}).failoverAttempted = true;
+    }
+    throw networkError;
   } finally {
     clearTimeout(timeout);
   }
@@ -200,8 +256,12 @@ async function request<T>(path: string, opts: RequestOptions = {}): Promise<T> {
     const {payload} = await raw<T>(path, opts);
     return payload;
   } catch (err) {
-    const e = err as ApiError;
-    if (opts.retry !== false && (e.code === 'network' || e.code === 'timeout')) {
+    const e = err as ApiError & {failoverAttempted?: boolean};
+    if (
+      canRetry(opts) &&
+      !e.failoverAttempted &&
+      (e.code === 'network' || e.code === 'timeout')
+    ) {
       const {payload} = await raw<T>(path, {...opts, retry: false});
       return payload;
     }
@@ -217,8 +277,12 @@ async function requestPaginated<T>(
     const {payload, pagination} = await raw<T>(path, opts);
     return {items: payload, pagination};
   } catch (err) {
-    const e = err as ApiError;
-    if (opts.retry !== false && (e.code === 'network' || e.code === 'timeout')) {
+    const e = err as ApiError & {failoverAttempted?: boolean};
+    if (
+      canRetry(opts) &&
+      !e.failoverAttempted &&
+      (e.code === 'network' || e.code === 'timeout')
+    ) {
       const {payload, pagination} = await raw<T>(path, {...opts, retry: false});
       return {items: payload, pagination};
     }

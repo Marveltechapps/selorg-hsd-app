@@ -2,6 +2,7 @@ import {config} from '../../config/config';
 import {apiClient} from './client';
 import {delay} from '../../mock';
 import {mapAvailability} from './mappers';
+import {readShiftLocation} from '../location/shiftLocation';
 import type {PickerAvailability} from '../../types';
 
 const MOCK_AVAILABILITY: PickerAvailability = {
@@ -14,12 +15,12 @@ const MOCK_AVAILABILITY: PickerAvailability = {
   startableShift: null,
 };
 
-async function post(path: string): Promise<PickerAvailability> {
+async function post(path: string, body: Record<string, unknown> = {}): Promise<PickerAvailability> {
   if (config.USE_MOCK) {
     await delay();
     return MOCK_AVAILABILITY;
   }
-  const payload = await apiClient.post<Record<string, unknown>>(path, {}, {retry: false});
+  const payload = await apiClient.post<Record<string, unknown>>(path, body, {retry: false});
   // Never assume a state the server didn't report: re-read it, and fail if it is still unknown.
   const availability = mapAvailability(payload) ?? (await availabilityApi.get());
   if (!availability) {
@@ -38,7 +39,17 @@ export const availabilityApi = {
     return mapAvailability(await apiClient.get<Record<string, unknown>>('/availability'));
   },
 
-  startShift: () => post('/availability/shift/start'),
+  startShift: async () => {
+    if (config.USE_MOCK) {
+      return post('/availability/shift/start');
+    }
+    const location = await readShiftLocation();
+    return post('/availability/shift/start', {
+      latitude: location.latitude,
+      longitude: location.longitude,
+      mocked: location.mocked,
+    });
+  },
 
   endShift: () => post('/availability/shift/end'),
 };

@@ -46,7 +46,7 @@ export const CompletionScreen: React.FC = () => {
     try {
       await confirmToPhoto();
       allowLeave();
-      navigation.navigate('RackScan', {orderId: order.id});
+      navigation.navigate('Photo', {orderId: order.id});
     } catch {
       // Error is shown below
     } finally {
@@ -76,7 +76,7 @@ export const CompletionScreen: React.FC = () => {
             </AppText>
           ) : null}
           <PrimaryButton
-            label={confirming ? 'CONFIRMING…' : 'CONFIRM → HANDOVER'}
+            label={confirming ? 'CONFIRMING…' : 'CONFIRM → PHOTO'}
             size="lg"
             disabled={confirming}
             onPress={onConfirm}

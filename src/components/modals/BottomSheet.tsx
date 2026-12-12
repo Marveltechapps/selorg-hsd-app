@@ -8,7 +8,6 @@ import {
   View,
 } from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius} from '../../theme';
 
 interface BottomSheetProps {
@@ -21,7 +20,6 @@ interface BottomSheetProps {
 
 export const BottomSheet: React.FC<BottomSheetProps> = ({visible, onDismiss, onShow, children}) => {
   const insets = useSafeAreaInsets();
-  const {contentMaxWidth, isTablet} = useResponsiveLayout();
 
   return (
     <Modal
@@ -36,14 +34,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({visible, onDismiss, onS
         style={styles.fill}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.scrim} onPress={onDismiss} />
-        <View
-          style={[
-            styles.sheet,
-            {paddingBottom: 28 + insets.bottom},
-            isTablet && contentMaxWidth
-              ? {maxWidth: contentMaxWidth, alignSelf: 'center', width: '100%'}
-              : null,
-          ]}>
+        <View style={[styles.sheet, {paddingBottom: 28 + insets.bottom}]}>
           <View style={styles.handle} />
           {children}
         </View>
@@ -61,6 +52,8 @@ const styles = StyleSheet.create({
     borderTopRightRadius: radius.sheet,
     paddingHorizontal: 24,
     paddingTop: 12,
+    width: '100%',
+    alignSelf: 'stretch',
   },
   handle: {
     width: 40,

@@ -9,7 +9,7 @@ import {palette} from '../theme';
 /** Persistent operational chrome that wraps every authenticated screen. */
 export const MainShell: React.FC = () => {
   return (
-    <SafeAreaView style={styles.safe} edges={['top']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
       <DeviceStatusStrip />
       <OfflineBanner />
       <SyncFailedToast />

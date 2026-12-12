@@ -21,6 +21,7 @@ import {CURRENT_ORDER_POLL_MS} from '../../constants/config';
 import {config} from '../../config/config';
 import {formatClock} from '../../utils/dateUtils';
 import {palette, radius} from '../../theme';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import type {ApiError, HsdOrder, MainStackParamList, Operator, OrderQueue} from '../../types';
 
 type Nav = NativeStackNavigationProp<MainStackParamList>;
@@ -39,6 +40,7 @@ const QUEUE_EVENTS = [
   'assignment:released',
   'assignment:completed',
   'assignment:cancelled',
+  'hub:changed',
 ];
 
 function errorText(e: unknown, fallback: string): string {
@@ -49,6 +51,8 @@ function errorText(e: unknown, fallback: string): string {
 
 export const HomeScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
+  const layout = useResponsiveLayout();
+  const wide = layout.columns >= 2;
   const dispatch = useAppDispatch();
   const {operator} = useProfile();
   const resume = useOrderResume();
@@ -224,6 +228,8 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <Screen scroll padded>
+      <View style={wide ? styles.split : undefined}>
+      <View style={wide ? styles.splitCol : undefined}>
       <OperatorCard operator={displayOperator} />
 
       {availability ? (
@@ -296,7 +302,8 @@ export const HomeScreen: React.FC = () => {
         </View>
       ))}
 
-      <View style={styles.section}>
+      </View>
+      <View style={[styles.section, wide && styles.sectionWide]}>
         <View style={styles.sectionHead}>
           <AppText size={16} weight="800">
             Your orders
@@ -346,11 +353,15 @@ export const HomeScreen: React.FC = () => {
           })
         )}
       </View>
+      </View>
     </Screen>
   );
 };
 
 const styles = StyleSheet.create({
+  split: {flexDirection: 'row', alignItems: 'flex-start', gap: 16},
+  splitCol: {flex: 1, minWidth: 0},
+  sectionWide: {flex: 1, minWidth: 0, marginTop: 0},
   section: {marginTop: 18, gap: 12},
   sectionHead: {flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center'},
   orderCard: {gap: 8},

@@ -41,7 +41,13 @@ export const PhotoScreen: React.FC = () => {
       navigation.navigate('RackScan', {orderId});
     } catch (e: any) {
       // Stay on screen with values preserved; never navigate on failure.
-      setError(e?.message ?? 'Photo upload or verification failed');
+      // Shown once, under the photo. The camera preview must not repeat it.
+      const offline = e?.code === 'network' || e?.code === 'timeout' || e?.status === 0;
+      setError(
+        offline
+          ? 'Could not reach the server. Tap VERIFY & CONTINUE to try the upload again.'
+          : e?.message ?? 'Photo upload or verification failed',
+      );
     } finally {
       setUploading(false);
     }

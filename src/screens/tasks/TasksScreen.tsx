@@ -9,6 +9,7 @@ import {SecondaryButton, SegmentedControl} from '../../components/buttons';
 import {useCompletedOrders, useTasks} from '../../hooks';
 import {formatClock} from '../../utils/dateUtils';
 import {palette, radius} from '../../theme';
+import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import type {CompletedOrder} from '../../types';
 
 type Tab = 'checklist' | 'completed';
@@ -60,7 +61,7 @@ const CompletedOrderRow: React.FC<{order: CompletedOrder}> = ({order}) => {
         {order.rider ? `Rider ${order.rider}` : 'Handed over'}
       </AppText>
       <AppText size={12} color={palette.inkSecondary}>
-        {`${order.scannedUnits}/${order.units} units · ${order.lines} lines${pickTime ? ` · ${pickTime}` : ''}`}
+        {`${order.scannedUnits == null ? `${order.units} units` : `${order.scannedUnits}/${order.units} units`} · ${order.lines} lines${pickTime ? ` · ${pickTime}` : ''}`}
       </AppText>
       {exceptions.length ? (
         <AppText size={12} color={palette.warningDeep}>
@@ -73,6 +74,7 @@ const CompletedOrderRow: React.FC<{order: CompletedOrder}> = ({order}) => {
 
 const CompletedOrdersList: React.FC = () => {
   const {orders, status, load, loadMore, loadMoreError} = useCompletedOrders();
+  const columns = useResponsiveLayout().columns >= 2 ? 2 : 1;
 
   useFocusEffect(
     useCallback(() => {
@@ -91,10 +93,17 @@ const CompletedOrdersList: React.FC = () => {
   }
   return (
     <FlatList
+      key={`completed-${columns}`}
       style={styles.listFlex}
       data={orders}
+      numColumns={columns}
+      columnWrapperStyle={columns > 1 ? styles.row : undefined}
       keyExtractor={o => o.id}
-      renderItem={({item}) => <CompletedOrderRow order={item} />}
+      renderItem={({item}) => (
+        <View style={columns > 1 ? styles.cell : undefined}>
+          <CompletedOrderRow order={item} />
+        </View>
+      )}
       onEndReached={() => void loadMore()}
       onEndReachedThreshold={0.4}
       ListFooterComponent={
@@ -119,6 +128,7 @@ const CompletedOrdersList: React.FC = () => {
 
 export const TasksScreen: React.FC = () => {
   const [tab, setTab] = useState<Tab>('checklist');
+  const columns = useResponsiveLayout().columns >= 2 ? 2 : 1;
   const {
     tasks,
     status,
@@ -160,15 +170,20 @@ export const TasksScreen: React.FC = () => {
             </View>
           ) : null}
           <FlatList
+            key={`tasks-${columns}`}
             style={styles.listFlex}
             data={tasks}
+            numColumns={columns}
+            columnWrapperStyle={columns > 1 ? styles.row : undefined}
             keyExtractor={t => t.id}
             renderItem={({item}) => (
-              <TaskRow
-                task={item}
-                pending={!!pendingIds[item.id]}
-                onToggle={toggle}
-              />
+              <View style={columns > 1 ? styles.cell : undefined}>
+                <TaskRow
+                  task={item}
+                  pending={!!pendingIds[item.id]}
+                  onToggle={toggle}
+                />
+              </View>
             )}
             contentContainerStyle={styles.list}
             showsVerticalScrollIndicator={false}
@@ -185,6 +200,8 @@ const styles = StyleSheet.create({
   tabs: {marginBottom: 14},
   listFlex: {flex: 1},
   list: {gap: 10, paddingBottom: 8},
+  row: {gap: 10},
+  cell: {flex: 1},
   toggleFail: {marginBottom: 12, gap: 8},
   toggleFailText: {marginBottom: 2},
   orderRow: {

@@ -60,11 +60,6 @@ export const CameraCaptureView: React.FC<CameraCaptureViewProps> = ({
             </AppText>
           </View>
         ) : null}
-        {error ? (
-          <AppText size={12} color={palette.danger} align="center" style={styles.previewError}>
-            {error}
-          </AppText>
-        ) : null}
         <View style={styles.previewBar}>
           <SecondaryButton
             label="↺ RETAKE"
@@ -137,7 +132,6 @@ const styles = StyleSheet.create({
   },
   uploadingText: {marginTop: 8, fontFamily: fontFamily.mono},
   previewBar: {padding: 12},
-  previewError: {paddingHorizontal: 12, paddingTop: 8},
   captureBar: {
     position: 'absolute',
     left: 0,
