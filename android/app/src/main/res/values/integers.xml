@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- HSD Metro is 8084 so it does not collide with rider 8081, customer 8082, or picker 8083. -->
+    <integer name="react_native_dev_server_port">8084</integer>
+</resources>

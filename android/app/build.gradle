@@ -78,6 +78,14 @@ if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
 }
 
+def hasReleaseKeystore = keystorePropertiesFile.exists() &&
+        keystoreProperties.getProperty('storeFile') &&
+        keystoreProperties.getProperty('storePassword') &&
+        keystoreProperties.getProperty('keyAlias') &&
+        keystoreProperties.getProperty('keyPassword')
+// Local 16 KB verification only — never for Play upload.
+def allowDebugReleaseSigning = project.hasProperty('allowDebugReleaseSigning')
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -88,8 +96,8 @@ android {
         applicationId "com.selorg.hhdapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 11
-        versionName "1.0"
+        versionCode 13
+        versionName "1.1.1"
     }
     signingConfigs {
         debug {
@@ -114,9 +122,21 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig signingConfigs.release
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            } else if (allowDebugReleaseSigning) {
+                signingConfig signingConfigs.debug
+            }
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    // AGP 8.5.1+ zip-aligns uncompressed .so to 16 KB. Keep legacy (compressed)
+    // packaging OFF so Play receives PAGE_ALIGNMENT_16K in the bundle config.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
         }
     }
 }
@@ -130,15 +150,30 @@ dependencies {
     } else {
         implementation jscFlavor
     }
+
+    // AsyncStorage / Keychain pull older AndroidX DataStore whose
+    // libdatastore_shared_counter.so fails Play's 16 KB RELRO checks.
+    constraints {
+        ["datastore", "datastore-core", "datastore-core-okio", "datastore-preferences", "datastore-preferences-core"].each { artifact ->
+            implementation("androidx.datastore:${artifact}:1.2.1") {
+                because "16 KB page-size aligned libdatastore_shared_counter.so"
+            }
+        }
+        implementation("com.facebook.fbjni:fbjni:0.7.0") {
+            because "16 KB page-size aligned libfbjni.so"
+        }
+    }
 }
 
-// Release builds must be signed with the real upload key, never silently unsigned.
+// Release builds must be signed with the real upload key, never silently unsigned
+// (unless -PallowDebugReleaseSigning is set for local 16 KB verification).
 gradle.taskGraph.whenReady { graph ->
-    if (graph.allTasks.any { it.name.toLowerCase().contains("release") }
-            && !keystorePropertiesFile.exists()) {
+    def isRelease = graph.allTasks.any { it.name.toLowerCase().contains("release") }
+    if (isRelease && !hasReleaseKeystore && !allowDebugReleaseSigning) {
         throw new GradleException(
             "Missing android/keystore.properties - copy keystore.properties.example " +
-            "and fill in the release signing credentials before building a release.")
+            "and fill in the release signing credentials before building a release. " +
+            "For local 16 KB page-size verification only, pass -PallowDebugReleaseSigning.")
     }
 }
 

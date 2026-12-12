@@ -4,7 +4,11 @@ buildscript {
         minSdkVersion = 25
         compileSdkVersion = 36
         targetSdkVersion = 36
-        ndkVersion = "26.1.10909125"
+        // Must match the NDK used for RN core (rebuilt from source under /tmp/rn-075-hsd,
+        // see scripts/apply-rn-16kb-patches.js). Only RN's libc++_shared.so is packaged,
+        // so modules built with a newer NDK (e.g. VisionCamera on r28) fail to dlopen with
+        // "cannot locate symbol __cxa_init_primary_exception".
+        ndkVersion = "27.1.12297006"
         kotlinVersion = "1.9.24"
     }
     repositories {
@@ -12,7 +16,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
-        classpath("com.android.tools.build:gradle")
+        classpath("com.android.tools.build:gradle:8.10.1")
         classpath("com.facebook.react:react-native-gradle-plugin")
         classpath("org.jetbrains.kotlin:kotlin-gradle-plugin")
     }
