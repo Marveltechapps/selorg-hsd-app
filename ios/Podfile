@@ -8,6 +8,42 @@ require Pod::Executable.execute_command('node', ['-p',
 platform :ios, min_ios_version_supported
 prepare_react_native_project!
 
+# React Native 0.75 build scripts break when the project path contains a space
+# (for example "Selorg Final"). Quotes the paths they use; safe to run repeatedly.
+def allow_spaces_in_project_path(installer, react_native_path)
+  installer.pods_project.targets.each do |target|
+    target.shell_script_build_phases.each do |phase|
+      phase.shell_script = phase.shell_script.gsub(
+        '/bin/sh -c "$WITH_ENVIRONMENT $SCRIPT_PHASES_SCRIPT"'
+      ) { '/bin/sh -c "\"$WITH_ENVIRONMENT\" \"$SCRIPT_PHASES_SCRIPT\""' }
+    end
+  end
+
+  root = File.expand_path(react_native_path, installer.sandbox.root.dirname.to_s)
+  {
+    'scripts/xcode/with-environment.sh' => [
+      %(if [ -n "$1" ]; then\n  $1\nfi),
+      %(if [ $# -ne 0 ]; then\n  "$@"\nfi),
+    ],
+    'scripts/react-native-xcode.sh' => [
+      '"$NODE_BINARY $NODE_ARGS $REACT_NATIVE_DIR/cli.js config"',
+      '"\"$NODE_BINARY\" $NODE_ARGS \"$REACT_NATIVE_DIR/cli.js\" config"',
+    ],
+    'sdks/hermes-engine/utils/replace_hermes_version.js' => [
+      'tar -xf ${tarballURLPath} -C ${finalLocation}',
+      'tar -xf "${tarballURLPath}" -C "${finalLocation}"',
+    ],
+  }.each do |file, (from, to)|
+    path = File.join(root, file)
+    text = File.read(path)
+    if text.include?(from)
+      File.write(path, text.sub(from) { to })
+    elsif !text.include?(to)
+      Pod::UI.warn "Space-in-path fix no longer matches #{file}; check it after the React Native upgrade."
+    end
+  end
+end
+
 linkage = ENV['USE_FRAMEWORKS']
 if linkage != nil
   Pod::UI.puts "Configuring Pod with #{linkage}ally linked Frameworks".green
@@ -36,5 +72,6 @@ target 'SelorgHSDScanner' do
       :mac_catalyst_enabled => false,
       # :ccache_enabled => true
     )
+    allow_spaces_in_project_path(installer, config[:reactNativePath])
   end
 end
