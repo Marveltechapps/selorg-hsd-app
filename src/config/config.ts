@@ -49,11 +49,17 @@ const resolveDevApiHost = (): string => {
   if (localDevHost) return localDevHost;
 
   // Metro on a real LAN address means the phone already reached this PC that way.
-  if (metroHost && !isLoopbackHost(metroHost)) {
+  if (metroHost && !isLoopbackHost(metroHost) && metroHost !== '10.0.2.2' && metroHost !== '10.0.3.2') {
     return metroHost;
   }
 
-  return 'localhost';
+  // Android emulator loopback is 10.0.2.2. A physical device that loaded Metro
+  // from localhost is using adb reverse and should keep 127.0.0.1.
+  if (Platform.OS === 'android' && (metroHost === '10.0.2.2' || metroHost === '10.0.3.2' || !metroHost)) {
+    return metroHost === '10.0.3.2' ? '10.0.3.2' : '10.0.2.2';
+  }
+
+  return '127.0.0.1';
 };
 
 const DEV_API_HOST = resolveDevApiHost();
@@ -62,9 +68,7 @@ const DEV_API_PORT = envPort || '3333';
 let activeApiHost = DEV_API_HOST;
 const fallbackApiHost = !IS_PRODUCTION && Platform.OS === 'android'
   ? isLoopbackHost(DEV_API_HOST)
-    ? localDevHost && localDevHost !== DEV_API_HOST
-      ? localDevHost
-      : null
+    ? '10.0.2.2'
     : '127.0.0.1'
   : null;
 
