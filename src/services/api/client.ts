@@ -67,7 +67,8 @@ const PUBLIC_NO_REFRESH = [
   '/auth/logout',
 ];
 
-let refreshInFlight: Promise<boolean> | null = null;
+type RefreshOutcome = 'ok' | 'rejected' | 'unavailable';
+let refreshInFlight: Promise<RefreshOutcome> | null = null;
 /** Backend reason when the last refresh was refused because HSD access was revoked. */
 let lastRefreshDenial: string | null = null;
 
@@ -79,7 +80,7 @@ async function authHeader(skipAuth?: boolean): Promise<Record<string, string>> {
   return token ? {Authorization: `Bearer ${token}`} : {};
 }
 
-async function tryRefreshSession(): Promise<boolean> {
+async function tryRefreshSession(): Promise<RefreshOutcome> {
   if (refreshInFlight) {
     return refreshInFlight;
   }
@@ -89,7 +90,7 @@ async function tryRefreshSession(): Promise<boolean> {
         storageService.KEYS.refreshToken,
       );
       if (!refreshToken) {
-        return false;
+        return 'rejected';
       }
       const operator = await storageService.getItem<{deviceId?: string}>(
         storageService.KEYS.operator,
@@ -111,29 +112,32 @@ async function tryRefreshSession(): Promise<boolean> {
         });
         const text = await res.text();
         const data = text ? JSON.parse(text) : null;
+        if (res.status >= 500) {
+          return 'unavailable';
+        }
         if (!res.ok) {
           const code = data?.error?.appCode ?? data?.code;
           if (isAccessRevokedCode(code)) {
             lastRefreshDenial = data?.message ?? data?.error?.message ?? null;
           }
-          return false;
+          return 'rejected';
         }
         const payload =
           data && typeof data === 'object' && data.success === true && 'data' in data
             ? data.data
             : data;
         if (!payload?.token || !payload?.refreshToken) {
-          return false;
+          return 'rejected';
         }
         await storageService.setItem(storageService.KEYS.token, payload.token);
         await storageService.setItem(storageService.KEYS.refreshToken, payload.refreshToken);
         socketService.connect(payload.token);
-        return true;
+        return 'ok';
       } finally {
         clearTimeout(timeout);
       }
     } catch {
-      return false;
+      return 'unavailable';
     } finally {
       refreshInFlight = null;
     }
@@ -206,8 +210,11 @@ async function raw<T>(path: string, opts: RequestOptions): Promise<RawResult<T>>
       ) {
         lastRefreshDenial = null;
         const refreshed = await tryRefreshSession();
-        if (refreshed) {
+        if (refreshed === 'ok') {
           return raw<T>(path, {...opts, skipRefresh: true, retry: false});
+        }
+        if (refreshed === 'unavailable') {
+          throw normaliseError(0, 'network', 'Network unavailable.');
         }
         notifyUnauthorized(path, lastRefreshDenial ?? undefined);
       } else if (res.status === 401) {

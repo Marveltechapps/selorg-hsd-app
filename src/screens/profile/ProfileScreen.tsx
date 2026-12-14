@@ -12,6 +12,7 @@ import {useAuth} from '../../hooks';
 import {useProfile} from '../../hooks/useProfile';
 import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius} from '../../theme';
+import {SUPPORT_PHONE, callSupport} from '../../constants/support';
 import type {MainStackParamList, MainTabsParamList} from '../../types';
 
 type Nav = CompositeNavigationProp<
@@ -111,6 +112,12 @@ export const ProfileScreen: React.FC = () => {
         onPress={() => navigation.navigate('Settings')}
         disabled={signingOut}
         testID="profile-settings"
+      />
+      <SecondaryButton
+        label={`CALL SUPPORT · ${SUPPORT_PHONE}`}
+        onPress={callSupport}
+        disabled={signingOut}
+        testID="profile-call-support"
       />
       <PrimaryButton
         label="EDIT"

@@ -9,6 +9,7 @@ import {scannerActions} from '../../store/slices/scannerSlice';
 import {storageService} from '../../services/storage/storageService';
 import {STORAGE_KEYS} from '../../constants/config';
 import {palette} from '../../theme';
+import {openLegalPage} from '../../constants/legal';
 
 export const SettingsScreen: React.FC = () => {
   const navigation = useNavigation();
@@ -64,6 +65,27 @@ export const SettingsScreen: React.FC = () => {
         onPress={() => navigation.navigate('Notifications' as never)}
         testID="settings-notifications"
       />
+      <AppText size={13} style={styles.legal}>
+        <AppText
+          size={13}
+          weight="700"
+          color={palette.green700}
+          onPress={() => {
+            void openLegalPage('terms');
+          }}>
+          Terms
+        </AppText>
+        {'  ·  '}
+        <AppText
+          size={13}
+          weight="700"
+          color={palette.green700}
+          onPress={() => {
+            void openLegalPage('privacy');
+          }}>
+          Privacy Policy
+        </AppText>
+      </AppText>
     </Screen>
   );
 };
@@ -72,4 +94,5 @@ const styles = StyleSheet.create({
   heading: {marginTop: 18},
   row: {flexDirection: 'row', gap: 10, marginTop: 12},
   flex: {flex: 1},
+  legal: {marginTop: 18, textAlign: 'center'},
 });

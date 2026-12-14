@@ -19,6 +19,7 @@ import {authActions} from '../../store/slices/authSlice';
 import {validateLoginIdentity} from '../../utils';
 import {palette} from '../../theme';
 import type {AuthStackParamList} from '../../types';
+import {openLegalPage} from '../../constants/legal';
 
 const logo = require('../../assets/images/selorg-logo.png');
 
@@ -164,6 +165,27 @@ export const LoginScreen: React.FC<Props> = ({navigation}) => {
             <AppText preset="caption" align="center">
               Device and darkstore load from your profile after sign-in
             </AppText>
+            <AppText preset="caption" align="center" style={styles.legal}>
+              <AppText
+                preset="caption"
+                weight="700"
+                color={palette.green700}
+                onPress={() => {
+                  void openLegalPage('terms');
+                }}>
+                Terms
+              </AppText>
+              {'  ·  '}
+              <AppText
+                preset="caption"
+                weight="700"
+                color={palette.green700}
+                onPress={() => {
+                  void openLegalPage('privacy');
+                }}>
+                Privacy Policy
+              </AppText>
+            </AppText>
             </View>
           </View>
         </ScrollView>
@@ -187,4 +209,5 @@ const styles = StyleSheet.create({
   error: {marginTop: 10},
   cta: {marginTop: 20},
   spacerSm: {height: 24},
+  legal: {marginTop: 14},
 });
