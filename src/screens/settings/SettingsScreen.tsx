@@ -73,7 +73,7 @@ export const SettingsScreen: React.FC = () => {
           onPress={() => {
             void openLegalPage('terms');
           }}>
-          Terms
+          Terms of Service
         </AppText>
         {'  ·  '}
         <AppText

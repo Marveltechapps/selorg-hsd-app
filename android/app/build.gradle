@@ -96,7 +96,7 @@ android {
         applicationId "com.selorg.hhdapp"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 13
+        versionCode 14
         versionName "1.1.1"
     }
     signingConfigs {
