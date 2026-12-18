@@ -19,6 +19,7 @@ import {authActions} from '../../store/slices/authSlice';
 import {validateLoginIdentity} from '../../utils';
 import {palette} from '../../theme';
 import type {AuthStackParamList} from '../../types';
+import {openLegalPage} from '../../constants/legal';
 
 const logo = require('../../assets/images/selorg-logo.png');
 
@@ -27,7 +28,8 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 export const LoginScreen: React.FC<Props> = ({navigation}) => {
   const dispatch = useAppDispatch();
   const {auth, sendOtp} = useAuth();
-  const {contentStyle, isLandscape} = useResponsiveLayout();
+  const {contentStyle, isLandscape, columns} = useResponsiveLayout();
+  const wide = columns >= 2;
   const isPhone = auth.method === 'phone';
   const [fieldError, setFieldError] = useState<{mobile?: string; email?: string}>({});
   const [attempted, setAttempted] = useState(false);
@@ -77,7 +79,7 @@ export const LoginScreen: React.FC<Props> = ({navigation}) => {
   };
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'bottom']}>
+    <SafeAreaView style={styles.safe} edges={['top', 'bottom', 'left', 'right']}>
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -86,12 +88,15 @@ export const LoginScreen: React.FC<Props> = ({navigation}) => {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}>
-          <View style={[styles.body, isLandscape && styles.bodyLandscape]}>
+          <View style={[styles.body, isLandscape && styles.bodyLandscape, wide && styles.bodySplit]}>
+            <View style={wide ? styles.pane : undefined}>
             <Image source={logo} style={styles.logo} />
             <AppText preset="h1">HSD Scanner</AppText>
             <AppText preset="subtitle" style={styles.subtitle}>
               Sign in to your handheld device
             </AppText>
+            </View>
+            <View style={wide ? styles.pane : undefined}>
 
             <SegmentedControl
               style={styles.segment}
@@ -160,6 +165,28 @@ export const LoginScreen: React.FC<Props> = ({navigation}) => {
             <AppText preset="caption" align="center">
               Device and darkstore load from your profile after sign-in
             </AppText>
+            <AppText preset="caption" align="center" style={styles.legal}>
+              <AppText
+                preset="caption"
+                weight="700"
+                color={palette.green700}
+                onPress={() => {
+                  void openLegalPage('terms');
+                }}>
+                Terms
+              </AppText>
+              {'  ·  '}
+              <AppText
+                preset="caption"
+                weight="700"
+                color={palette.green700}
+                onPress={() => {
+                  void openLegalPage('privacy');
+                }}>
+                Privacy Policy
+              </AppText>
+            </AppText>
+            </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -173,6 +200,8 @@ const styles = StyleSheet.create({
   scroll: {flexGrow: 1, paddingHorizontal: 28, paddingTop: 40, paddingBottom: 28},
   body: {flexGrow: 1},
   bodyLandscape: {paddingTop: 8},
+  bodySplit: {flexDirection: 'row', alignItems: 'center', gap: 36},
+  pane: {flex: 1, minWidth: 0},
   logo: {width: 60, height: 60, borderRadius: 16, marginBottom: 24},
   subtitle: {marginTop: 6},
   segment: {marginTop: 32},
@@ -180,4 +209,5 @@ const styles = StyleSheet.create({
   error: {marginTop: 10},
   cta: {marginTop: 20},
   spacerSm: {height: 24},
+  legal: {marginTop: 14},
 });

@@ -12,6 +12,7 @@ import {useAuth} from '../../hooks';
 import {useProfile} from '../../hooks/useProfile';
 import {useResponsiveLayout} from '../../hooks/useResponsiveLayout';
 import {palette, radius} from '../../theme';
+import {SUPPORT_PHONE, callSupport} from '../../constants/support';
 import type {MainStackParamList, MainTabsParamList} from '../../types';
 
 type Nav = CompositeNavigationProp<
@@ -25,7 +26,8 @@ type Nav = CompositeNavigationProp<
  */
 export const ProfileScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
-  const {contentStyle} = useResponsiveLayout();
+  const layout = useResponsiveLayout();
+  const wide = layout.columns >= 2;
   const {operator, viewRows, loading, error, refresh} = useProfile();
   const {signOut} = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -51,7 +53,9 @@ export const ProfileScreen: React.FC = () => {
   return (
     <>
     <SubHeader title="Profile" />
-    <Screen scroll padded contentStyle={[styles.content, contentStyle]}>
+    <Screen scroll padded contentStyle={styles.content}>
+      <View style={wide ? styles.split : undefined}>
+      <View style={wide ? styles.splitCol : styles.stack}>
       <View style={styles.identity}>
         <View style={styles.avatar}>
           <AppText size={26} weight="800" color={palette.white}>
@@ -94,6 +98,8 @@ export const ProfileScreen: React.FC = () => {
       ) : null}
 
       <InfoListCard rows={viewRows} />
+      </View>
+      <View style={wide ? styles.splitCol : styles.stack}>
 
       <SecondaryButton
         label="NOTIFICATIONS"
@@ -106,6 +112,12 @@ export const ProfileScreen: React.FC = () => {
         onPress={() => navigation.navigate('Settings')}
         disabled={signingOut}
         testID="profile-settings"
+      />
+      <SecondaryButton
+        label={`CALL SUPPORT · ${SUPPORT_PHONE}`}
+        onPress={callSupport}
+        disabled={signingOut}
+        testID="profile-call-support"
       />
       <PrimaryButton
         label="EDIT"
@@ -122,6 +134,8 @@ export const ProfileScreen: React.FC = () => {
         disabled={signingOut}
         testID="profile-signout"
       />
+      </View>
+      </View>
     </Screen>
     </>
   );
@@ -129,6 +143,9 @@ export const ProfileScreen: React.FC = () => {
 
 const styles = StyleSheet.create({
   content: {gap: 14, paddingVertical: 24},
+  stack: {gap: 14},
+  split: {flexDirection: 'row', alignItems: 'flex-start', gap: 20},
+  splitCol: {flex: 1, minWidth: 0, gap: 14},
   identity: {flexDirection: 'row', alignItems: 'center', gap: 14},
   identityText: {flex: 1, minWidth: 0},
   savedTag: {marginTop: 4},

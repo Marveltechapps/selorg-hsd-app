@@ -16,9 +16,13 @@ interface ResumePickInput {
 /**
  * Map backend order status + in-session pick progress to the screen
  * where the operator should resume.
- * Happy path: accept → route → pick → handover.
+ * Happy path: accept → route → pick → photo → handover.
  * Bag ID scan is not part of the device flow.
  */
+function afterPick(photoTaken: boolean): ResumePickRoute {
+  return photoTaken ? 'RackScan' : 'Photo';
+}
+
 export function resolveResumePickRoute(input: ResumePickInput): ResumePickRoute {
   const {order, pickComplete, photoTaken} = input;
   const status = order.status;
@@ -28,7 +32,7 @@ export function resolveResumePickRoute(input: ResumePickInput): ResumePickRoute 
       return 'OrderReceived';
     case 'bag_scan':
       if (pickComplete) {
-        return 'RackScan';
+        return afterPick(photoTaken);
       }
       if (status === 'picking') {
         return 'ActivePick';
@@ -41,10 +45,15 @@ export function resolveResumePickRoute(input: ResumePickInput): ResumePickRoute 
       if (status === 'bag_scanned') {
         return 'OrderOverview';
       }
-      return pickComplete ? 'RackScan' : 'ActivePick';
+      return pickComplete ? afterPick(photoTaken) : 'ActivePick';
     case 'photo':
       return 'Photo';
     case 'rack_scan':
+      // A pick-complete payload used to say rack_scan before any photo existed.
+      // Stay on the photo until this session has one, unless the order is already past it.
+      if (!photoTaken && status !== 'completed') {
+        return 'Photo';
+      }
       return 'RackScan';
     case 'completed':
       return 'OrderComplete';
@@ -66,7 +75,7 @@ export function resolveResumePickRoute(input: ResumePickInput): ResumePickRoute 
     if (!pickComplete) {
       return 'ActivePick';
     }
-    return 'RackScan';
+    return afterPick(photoTaken);
   }
 
   if (status === 'bag_scanned') {

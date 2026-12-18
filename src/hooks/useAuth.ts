@@ -95,18 +95,27 @@ export function useAuth() {
           socketService.connect(liveToken);
           return;
         } catch (e) {
-          if (isNetworkLikeError(e as ApiError) && stored?.id) {
-            dispatch(authActions.hydrated({token, operator: stored}));
-            socketService.connect(token);
+          const status = (e as ApiError | undefined)?.status ?? 0;
+          // Backend restarts and 5xx must not wipe a still-valid refresh session.
+          if (isNetworkLikeError(e as ApiError) || status >= 500) {
+            if (stored?.id) {
+              dispatch(authActions.hydrated({token, operator: stored}));
+              socketService.connect(token);
+            } else {
+              dispatch(authActions.bootstrapDone());
+            }
             return;
           }
-          await storageService.clearAuth();
-          socketService.disconnect();
-          if (isAuthRejection(e) && (e as ApiError).status !== 401) {
-            dispatch(authActions.setError(apiMessage(e, 'Please sign in again.')));
+          if (!refreshToken || !isAuthRejection(e)) {
+            await storageService.clearAuth();
+            socketService.disconnect();
+            if (isAuthRejection(e) && status !== 401) {
+              dispatch(authActions.setError(apiMessage(e, 'Please sign in again.')));
+            }
+            dispatch(authActions.bootstrapDone());
+            return;
           }
-          dispatch(authActions.bootstrapDone());
-          return;
+          // Access rejected but a refresh token remains — rotate below.
         }
       }
 
@@ -128,8 +137,19 @@ export function useAuth() {
           dispatch(authActions.hydrated({token: rotated.token, operator: me}));
           socketService.connect(rotated.token);
           return;
-        } catch {
+        } catch (e) {
+          const status = (e as ApiError | undefined)?.status ?? 0;
+          if (isNetworkLikeError(e as ApiError) || status >= 500) {
+            if (stored?.id) {
+              dispatch(authActions.hydrated({token: token || '', operator: stored}));
+            } else {
+              dispatch(authActions.bootstrapDone());
+            }
+            return;
+          }
           await storageService.clearAuth();
+          dispatch(authActions.bootstrapDone());
+          return;
         }
       }
 

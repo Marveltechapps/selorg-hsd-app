@@ -1,5 +1,6 @@
 import {io, type Socket} from 'socket.io-client';
 import {apiHost, config} from '../../config/config';
+import {isReviewDemoToken} from '../../demo/reviewDemo';
 
 /**
  * Socket.IO client for HHD order pool events.
@@ -24,6 +25,10 @@ class SocketService {
       return;
     }
     this.disconnectSocketOnly();
+    if (isReviewDemoToken(token)) {
+      // The review account has no backend session to subscribe with.
+      return;
+    }
 
     this.socket = io(apiHost.wsUrl(), {
       path: config.WS_PATH,
@@ -62,6 +67,7 @@ class SocketService {
       'assignment:cancelled',
       'notification:new',
       'realtime:ready',
+      'hub:changed',
     ].forEach(event => {
       this.socket?.on(event, fan(event));
     });

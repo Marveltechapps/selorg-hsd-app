@@ -617,7 +617,7 @@ class ScanRunner {
         d.dispatch(pickActions.setOrderStatus('bag_scanned'));
       }
       this.navTimer = setTimeout(
-        () => this.go(afterPick ? 'RackScan' : 'OrderOverview'),
+        () => this.go(afterPick ? 'Photo' : 'OrderOverview'),
         timings.advanceScreen,
       );
       return {ok: true};
@@ -714,7 +714,7 @@ class ScanRunner {
     return {ok: true};
   }
 
-  /** Last line resolved. Pick Summary confirms the lines, then the rack scan completes the order. */
+  /** Last line resolved. Pick Summary confirms the lines, then the photo, then the rack. */
   private scheduleSummary() {
     if (this.navTimer) {
       return;

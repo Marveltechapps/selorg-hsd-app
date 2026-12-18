@@ -6,6 +6,8 @@ import {PrimaryButton} from '../buttons/PrimaryButton';
 import {SecondaryButton} from '../buttons/SecondaryButton';
 import {useAppDispatch, useAppSelector} from '../../store/hooks';
 import {scannerActions} from '../../store/slices/scannerSlice';
+import {selectCurrentItem} from '../../store/selectors';
+import {reviewDemoCode} from '../../demo/reviewDemo';
 import {scanRunner} from '../../services/scan/scanRunner';
 import {MANUAL_CODE_MAX_LENGTH, validateManualCode} from '../../utils';
 import {palette, radius, fontFamily} from '../../theme';
@@ -35,6 +37,8 @@ export const ManualEntrySheet: React.FC = () => {
   const screen = useAppSelector(s => s.scanner.manualScreen);
   const value = useAppSelector(s => s.scanner.manualValue);
   const processing = useAppSelector(s => s.scanner.processing);
+  const token = useAppSelector(s => s.auth.token);
+  const itemSku = useAppSelector(s => selectCurrentItem(s)?.sku);
   const inputRef = useRef<TextInput>(null);
   const [error, setError] = useState<{title?: string; message: string} | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -97,7 +101,8 @@ export const ManualEntrySheet: React.FC = () => {
   };
 
   const copy = COPY[screen ?? 'bag'];
-  const hint = copy.hint;
+  const demoCode = reviewDemoCode(token, screen, itemSku);
+  const hint = demoCode ? `Demo account · enter ${demoCode}` : copy.hint;
   const canSubmit = !busy && value.trim().length > 0;
 
   return (

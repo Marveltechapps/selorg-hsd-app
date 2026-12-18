@@ -1,5 +1,5 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ActivityIndicator, AppState, Linking, StyleSheet, View} from 'react-native';
+import {ActivityIndicator, AppState, Linking, Platform, StyleSheet, View} from 'react-native';
 import {useIsFocused} from '@react-navigation/native';
 import {
   Camera,
@@ -222,7 +222,9 @@ export const LiveCamera: React.FC<LiveCameraProps> = ({
         if (!nativeRef.current) {
           throw new Error('Camera is not ready');
         }
-        const photo = await nativeRef.current.takePhoto({flash: 'off'});
+        // Preview JPEG stays small enough to upload as JSON. A full-sensor
+        // still was failing on Android as "Network unavailable" while online.
+        const photo = await nativeRef.current.takeSnapshot({quality: 72});
         return {path: photo.path};
       },
     };
@@ -293,6 +295,8 @@ export const LiveCamera: React.FC<LiveCameraProps> = ({
         device={device}
         isActive={isActive}
         photo={enablePhoto}
+        // iOS takeSnapshot() reads the latest video frame and fails without this output.
+        video={enablePhoto && Platform.OS === 'ios'}
         // CameraX drops enableTorch() on a camera that is not open yet while vision-camera
         // still records the torch as on, so only request it once the session has started.
         torch={torchOn && hasTorch && isActive && started ? 'on' : 'off'}

@@ -2,52 +2,66 @@ import {useMemo} from 'react';
 import {useWindowDimensions, type ViewStyle} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
-/** Breakpoints based on shortest side / width — not device model names. */
+/** Breakpoints based on the shorter side / width — not device model names. */
 export const BREAKPOINTS = {
   phoneMax: 599,
   tabletMin: 600,
-  contentMax: 560,
-  contentMaxWide: 720,
+  largeTablet: 800,
+  xlTablet: 1024,
 } as const;
+
+export function resolveResponsiveLayout(width: number, height: number) {
+  const w = Number.isFinite(width) ? Math.max(0, width) : 0;
+  const h = Number.isFinite(height) ? Math.max(0, height) : 0;
+  const isLandscape = w > h && h > 0;
+  const shortest = Math.min(w, h);
+  // Landscape phones stay phones. A 7" tablet (shortest side ~600) is a tablet.
+  const isTablet = shortest >= BREAKPOINTS.tabletMin;
+  const isCompactHeight = h > 0 && h < 700;
+  const isNarrow = w > 0 && w < 380;
+  // Home, tasks, profile and login split into panes when this is above 1.
+  // That reflow is what left a blank half of the iPad. Keep the phone stack.
+  const columns = 1;
+
+  return {
+    width: w,
+    height: h,
+    isLandscape,
+    shortest,
+    isTablet,
+    isCompactHeight,
+    isNarrow,
+    /** Page width is the window. Callers must not center a smaller column. */
+    contentMaxWidth: w,
+    columns,
+    horizontalPadding: isTablet ? (w >= BREAKPOINTS.xlTablet ? 24 : 20) : 20,
+  };
+}
+
+/** Bottom nav spans the window, same as the page content. */
+export function tabBarSideInset(_windowWidth?: number, _max = 720): number {
+  return 0;
+}
 
 export function useResponsiveLayout() {
   const {width, height} = useWindowDimensions();
   const insets = useSafeAreaInsets();
-  const isLandscape = width > height;
-  const shortest = Math.min(width, height);
-  const isTablet = shortest >= BREAKPOINTS.tabletMin;
-  const isCompactHeight = height < 700;
-  const isNarrow = width < 380;
+  const snapshot = resolveResponsiveLayout(width, height);
 
-  const contentMaxWidth = isTablet
-    ? isLandscape
-      ? BREAKPOINTS.contentMaxWide
-      : BREAKPOINTS.contentMax
-    : undefined;
-
-  const contentStyle = useMemo<ViewStyle | undefined>(() => {
-    if (!contentMaxWidth) {
-      return undefined;
-    }
-    return {
+  const contentStyle = useMemo<ViewStyle>(
+    () => ({
       width: '100%',
-      maxWidth: contentMaxWidth,
-      alignSelf: 'center',
-    };
-  }, [contentMaxWidth]);
+      alignSelf: 'stretch',
+    }),
+    [],
+  );
 
   /** Extra bottom padding for sticky footers / CTAs above home indicator. */
   const footerPaddingBottom = 14 + insets.bottom;
 
   return {
-    width,
-    height,
+    ...snapshot,
     insets,
-    isLandscape,
-    isTablet,
-    isCompactHeight,
-    isNarrow,
-    contentMaxWidth,
     contentStyle,
     footerPaddingBottom,
   };

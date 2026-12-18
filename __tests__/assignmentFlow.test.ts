@@ -57,8 +57,9 @@ describe('resolveResumePickRoute (backend step is authoritative)', () => {
     expect(route(step, status)).toBe(expected);
   });
 
-  it('opens the rack scan when every line is already resolved', () => {
-    expect(route('product_scan', 'picking', true)).toBe('RackScan');
+  it('opens the photo screen when every line is resolved and no photo is taken', () => {
+    expect(route('product_scan', 'picking', true)).toBe('Photo');
+    expect(route('rack_scan', 'picking', true)).toBe('Photo');
   });
 
   it('falls back to status routing for payloads without a step', () => {
@@ -77,6 +78,9 @@ describe('resolveResumePickRoute (backend step is authoritative)', () => {
       'ActivePick',
     );
     expect(resolveResumePickRoute({order: picking, pickComplete: true, photoTaken: false})).toBe(
+      'Photo',
+    );
+    expect(resolveResumePickRoute({order: picking, pickComplete: true, photoTaken: true})).toBe(
       'RackScan',
     );
     const bagged = {
@@ -84,7 +88,7 @@ describe('resolveResumePickRoute (backend step is authoritative)', () => {
       bag: {code: 'BIN-0382', size: 'M'},
     };
     expect(resolveResumePickRoute({order: bagged, pickComplete: true, photoTaken: false})).toBe(
-      'RackScan',
+      'Photo',
     );
   });
 });

@@ -13,7 +13,8 @@ export const rackApi = {
       qrCode: string;
       orderId: string;
       riderId?: string;
-      pickTime?: string;
+      /** Elapsed pick time in seconds (optional; omitted by current callers). */
+      pickTime?: number;
     },
     opts?: {idempotencyKey?: string},
   ): Promise<Rack> {

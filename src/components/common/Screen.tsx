@@ -36,9 +36,12 @@ export const Screen: React.FC<ScreenProps> = ({
   keyboard = false,
   testID,
 }) => {
-  const {contentStyle: constrainStyle} = useResponsiveLayout();
-  const pad = padded ? styles.padded : undefined;
-  const column = constrain ? constrainStyle : undefined;
+  const {isTablet, horizontalPadding} = useResponsiveLayout();
+  const pad = padded
+    ? {paddingHorizontal: isTablet ? horizontalPadding : 20, paddingVertical: 16}
+    : undefined;
+  // Full window. `constrain` remains for existing call sites and no longer caps width.
+  const column = constrain ? styles.stretch : styles.stretch;
 
   const inner = scroll ? (
     <ScrollView
@@ -57,7 +60,7 @@ export const Screen: React.FC<ScreenProps> = ({
     return (
       <KeyboardAvoidingView
         style={[styles.root, {backgroundColor: background}, style]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
         testID={testID}>
         {inner}
@@ -76,5 +79,5 @@ const styles = StyleSheet.create({
   root: {flex: 1},
   flex: {flex: 1},
   scrollContent: {flexGrow: 1},
-  padded: {paddingHorizontal: 20, paddingVertical: 16},
+  stretch: {width: '100%', alignSelf: 'stretch'},
 });
