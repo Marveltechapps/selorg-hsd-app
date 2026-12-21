@@ -64,6 +64,9 @@ function defaultArtifact() {
     'C:/hsd-out/selorg-hsd-app-release.apk',
     'C:/nh/01/outputs/bundle/release/app-release.aab',
     'C:/nh/01/outputs/apk/release/app-release.apk',
+    // Selorg flavor outputs (Gradle task names include the flavor since the Sodakku brand).
+    'C:/nh/01/outputs/bundle/selorgRelease/app-selorg-release.aab',
+    'C:/nh/01/outputs/apk/selorg/release/app-selorg-release.apk',
   ];
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;

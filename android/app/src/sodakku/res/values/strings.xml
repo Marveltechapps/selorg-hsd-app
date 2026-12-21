@@ -1,0 +1,4 @@
+<resources>
+    <!-- Sodakku HSD scanner launcher name (Selorg keeps src/main). -->
+    <string name="app_name">Sodakku Scanner</string>
+</resources>

@@ -11,7 +11,8 @@ class MainActivity : ReactActivity() {
    * Returns the name of the main component registered from JavaScript. This is used to schedule
    * rendering of the component.
    */
-  override fun getMainComponentName(): String = "SelorgHSDScanner"
+  // Each flavor starts its own brand's component (Selorg: "SelorgHSDScanner").
+  override fun getMainComponentName(): String = BuildConfig.RN_MAIN_COMPONENT
 
   /**
    * Returns the instance of the [ReactActivityDelegate]. We use [DefaultReactActivityDelegate]

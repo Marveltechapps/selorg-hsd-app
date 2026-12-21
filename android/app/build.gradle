@@ -52,6 +52,10 @@ react {
 
     /* Autolinking */
     autolinkLibrariesWithApp()
+
+    /* Flavors: each brand's debug variant loads JS from Metro, like the old
+       "debug" variant did. Release variants bundle JS (see androidComponents). */
+    debuggableVariants = ["selorgDebug", "sodakkuDebug"]
 }
 
 /**
@@ -86,6 +90,21 @@ def hasReleaseKeystore = keystorePropertiesFile.exists() &&
 // Local 16 KB verification only — never for Play upload.
 def allowDebugReleaseSigning = project.hasProperty('allowDebugReleaseSigning')
 
+// ── Sodakku (com.sodakku.hsd) ────────────────────────────────────────────────
+// Own upload key, never the Selorg keystore.properties above.
+//   android/keystore-sodakku.properties (gitignored; see the .example file)
+def sodakkuKeystorePropertiesFile = rootProject.file("keystore-sodakku.properties")
+def sodakkuKeystoreProperties = new Properties()
+if (sodakkuKeystorePropertiesFile.exists()) {
+    sodakkuKeystorePropertiesFile.withInputStream { sodakkuKeystoreProperties.load(it) }
+}
+
+def hasSodakkuReleaseKeystore = sodakkuKeystorePropertiesFile.exists() &&
+        sodakkuKeystoreProperties.getProperty('storeFile') &&
+        sodakkuKeystoreProperties.getProperty('storePassword') &&
+        sodakkuKeystoreProperties.getProperty('keyAlias') &&
+        sodakkuKeystoreProperties.getProperty('keyPassword')
+
 android {
     ndkVersion rootProject.ext.ndkVersion
     buildToolsVersion rootProject.ext.buildToolsVersion
@@ -116,17 +135,51 @@ android {
                 keyPassword keystoreProperties.getProperty('keyPassword')
             }
         }
+        sodakkuRelease {
+            // android/keystore-sodakku.properties (gitignored). Never the Selorg key.
+            if (sodakkuKeystoreProperties.getProperty('storeFile')) {
+                storeFile file(sodakkuKeystoreProperties.getProperty('storeFile'))
+                storePassword sodakkuKeystoreProperties.getProperty('storePassword')
+                keyAlias sodakkuKeystoreProperties.getProperty('keyAlias')
+                keyPassword sodakkuKeystoreProperties.getProperty('keyPassword')
+            }
+        }
+    }
+
+    // Brand is a build-time choice: one flavor per brand, separate application IDs.
+    // Release signing is set per flavor; the release build type sets none,
+    // because a build type's signingConfig would override the flavor's.
+    flavorDimensions "brand"
+    productFlavors {
+        selorg {
+            dimension "brand"
+            // applicationId and version come from defaultConfig (unchanged).
+            buildConfigField "String", "APP_BRAND", '"selorg"'
+            buildConfigField "String", "RN_MAIN_COMPONENT", '"SelorgHSDScanner"'
+            if (hasReleaseKeystore) {
+                signingConfig signingConfigs.release
+            } else if (allowDebugReleaseSigning) {
+                signingConfig signingConfigs.debug
+            }
+        }
+        sodakku {
+            dimension "brand"
+            applicationId "com.sodakku.hsd"
+            buildConfigField "String", "APP_BRAND", '"sodakku"'
+            buildConfigField "String", "RN_MAIN_COMPONENT", '"SodakkuHSD"'
+            if (hasSodakkuReleaseKeystore) {
+                signingConfig signingConfigs.sodakkuRelease
+            } else if (allowDebugReleaseSigning) {
+                signingConfig signingConfigs.debug
+            }
+        }
     }
     buildTypes {
         debug {
             signingConfig signingConfigs.debug
         }
         release {
-            if (hasReleaseKeystore) {
-                signingConfig signingConfigs.release
-            } else if (allowDebugReleaseSigning) {
-                signingConfig signingConfigs.debug
-            }
+            // Signing is set per flavor above (Selorg: same choice as before).
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
@@ -167,37 +220,78 @@ dependencies {
 
 // Release builds must be signed with the real upload key, never silently unsigned
 // (unless -PallowDebugReleaseSigning is set for local 16 KB verification).
+// Each brand is checked only for its own release variant.
 gradle.taskGraph.whenReady { graph ->
-    def isRelease = graph.allTasks.any { it.name.toLowerCase().contains("release") }
-    if (isRelease && !hasReleaseKeystore && !allowDebugReleaseSigning) {
+    // pre<Variant>Build tasks are excluded: they do no work, and a shared CMake
+    // configure task can depend on the pre-build task of every release variant.
+    def names = graph.allTasks.findAll { it.project == project }.collect { it.name.toLowerCase() }
+            .findAll { !(it ==~ /pre.*build/) }
+    def isSelorgRelease = names.any { it.contains("selorgrelease") }
+    def isSodakkuRelease = names.any { it.contains("sodakkurelease") }
+    if (isSelorgRelease && !hasReleaseKeystore && !allowDebugReleaseSigning) {
         throw new GradleException(
             "Missing android/keystore.properties - copy keystore.properties.example " +
             "and fill in the release signing credentials before building a release. " +
             "For local 16 KB page-size verification only, pass -PallowDebugReleaseSigning.")
     }
-}
-
-// Copy signed release artifacts to a short path outside OneDrive/sandbox.
-def exportReleaseArtifacts = tasks.register("exportReleaseArtifacts") {
-    doLast {
-        def destDir = file("C:/hsd-out")
-        destDir.mkdirs()
-        def apk = file("$buildDir/outputs/apk/release/app-release.apk")
-        def aab = file("$buildDir/outputs/bundle/release/app-release.aab")
-        if (apk.exists()) {
-            copy { from apk; into destDir; rename { "selorg-hsd-app-release.apk" } }
-            logger.lifecycle("Exported APK -> ${new File(destDir, 'selorg-hsd-app-release.apk').absolutePath}")
-        } else {
-            logger.warn("APK not found at ${apk.absolutePath}")
+    if (isSodakkuRelease) {
+        if (!hasSodakkuReleaseKeystore && !allowDebugReleaseSigning) {
+            throw new GradleException(
+                "Missing android/keystore-sodakku.properties - copy keystore-sodakku.properties.example " +
+                "and fill in the Sodakku upload key. The Selorg keystore is never used for Sodakku. " +
+                "For local verification only, pass -PallowDebugReleaseSigning.")
         }
-        if (aab.exists()) {
-            copy { from aab; into destDir; rename { "selorg-hsd-app-release.aab" } }
-            logger.lifecycle("Exported AAB -> ${new File(destDir, 'selorg-hsd-app-release.aab').absolutePath}")
-        } else {
-            logger.warn("AAB not found at ${aab.absolutePath}")
+        if (hasSodakkuReleaseKeystore && hasReleaseKeystore &&
+                file(sodakkuKeystoreProperties.getProperty('storeFile')).canonicalPath ==
+                file(keystoreProperties.getProperty('storeFile')).canonicalPath) {
+            throw new GradleException("keystore-sodakku.properties points at the Selorg upload keystore. Sodakku needs its own key.")
         }
     }
 }
-tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.configureEach {
-    finalizedBy(exportReleaseArtifacts)
+
+// Each flavor's JS bundle task runs with APP_BRAND pinned to that flavor, so a
+// stray APP_BRAND in the shell can never put one brand's JS in the other's app.
+// The React Native plugin registers createBundle<Variant>JsAndAssets in its own
+// onVariants callback (applied earlier), so this callback runs after it and
+// its configure action runs after the plugin's, overriding the node command.
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        def bundleTaskName = "createBundle${variant.name.capitalize()}JsAndAssets"
+        if (!tasks.names.contains(bundleTaskName)) return // debuggable variants load JS from Metro
+        def bundleBrand = variant.flavorName == 'sodakku' ? 'sodakku' : 'selorg'
+        tasks.named(bundleTaskName).configure { task ->
+            task.nodeExecutableAndArgs.set(['node', 'scripts/brand-exec.js', bundleBrand])
+        }
+    }
+}
+
+// Copy signed release artifacts to a short path outside OneDrive/sandbox.
+// Selorg keeps its file names (selorg-hsd-app-release.*); Sodakku gets its own.
+["selorg", "sodakku"].each { flavor ->
+    def Flavor = flavor.capitalize()
+    def exportTask = tasks.register("export${Flavor}ReleaseArtifacts") {
+        doLast {
+            def destDir = file("C:/hsd-out")
+            destDir.mkdirs()
+            def apk = file("$buildDir/outputs/apk/${flavor}/release/app-${flavor}-release.apk")
+            def aab = file("$buildDir/outputs/bundle/${flavor}Release/app-${flavor}-release.aab")
+            def apkName = "${flavor}-hsd-app-release.apk"
+            def aabName = "${flavor}-hsd-app-release.aab"
+            if (apk.exists()) {
+                copy { from apk; into destDir; rename { apkName } }
+                logger.lifecycle("Exported APK -> ${new File(destDir, apkName).absolutePath}")
+            } else {
+                logger.warn("APK not found at ${apk.absolutePath}")
+            }
+            if (aab.exists()) {
+                copy { from aab; into destDir; rename { aabName } }
+                logger.lifecycle("Exported AAB -> ${new File(destDir, aabName).absolutePath}")
+            } else {
+                logger.warn("AAB not found at ${aab.absolutePath}")
+            }
+        }
+    }
+    tasks.matching { it.name == "assemble${Flavor}Release" || it.name == "bundle${Flavor}Release" }.configureEach {
+        finalizedBy(exportTask)
+    }
 }

@@ -1,0 +1,4 @@
+<resources>
+    <!-- Sodakku yellow, sampled from the approved HSD logo. -->
+    <color name="splash_background">#F7C91E</color>
+</resources>
