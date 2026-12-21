@@ -6,7 +6,10 @@
 
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
-  self.moduleName = @"SelorgHSDScanner";
+  // Sodakku configurations set RNMainComponent in Sodakku/Info-Sodakku.plist.
+  // Selorg's Info.plist has none, so Selorg keeps "SelorgHSDScanner".
+  NSString *brandComponent = [[NSBundle mainBundle] objectForInfoDictionaryKey:@"RNMainComponent"];
+  self.moduleName = brandComponent.length > 0 ? brandComponent : @"SelorgHSDScanner";
   // You can add your custom initial props in the dictionary below.
   // They will be passed down to the ViewController used by React Native.
   self.initialProps = @{};

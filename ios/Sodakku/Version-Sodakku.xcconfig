@@ -1,0 +1,4 @@
+// Sodakku HSD App Store version (separate app, separate version train).
+// TODO(sodakku-release): set when the Sodakku HSD App Store record exists.
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
