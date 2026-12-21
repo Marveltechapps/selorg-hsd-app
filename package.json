@@ -3,16 +3,21 @@
   "version": "1.1.0",
   "private": true,
   "scripts": {
-    "android": "npm run reverse && react-native run-android",
+    "android": "npm run reverse && react-native run-android --mode selorgDebug --appId com.selorg.hhdapp",
+    "android:sodakku": "npm run reverse && node scripts/brand-exec.js sodakku node_modules/react-native/cli.js run-android --mode sodakkuDebug --appId com.sodakku.hsd --port 8084",
     "reverse": "adb reverse tcp:8084 tcp:8084 && adb reverse tcp:3333 tcp:3333",
     "ios": "react-native run-ios --port 8084",
+    "ios:sodakku": "node scripts/brand-exec.js sodakku node_modules/react-native/cli.js run-ios --port 8084 --scheme Sodakku --mode Debug-Sodakku",
     "start": "react-native start --port 8084",
+    "start:sodakku": "node scripts/brand-exec.js sodakku node_modules/react-native/cli.js start --port 8084",
     "lint": "eslint . --ext .js,.jsx,.ts,.tsx",
     "tsc": "tsc --noEmit",
     "test": "jest",
+    "test:sodakku": "node scripts/brand-exec.js sodakku node_modules/jest/bin/jest.js src/brand",
     "postinstall": "node scripts/apply-rn-16kb-patches.js",
     "prepare:rn-16kb": "node scripts/apply-rn-16kb-patches.js && node scripts/prepare-rn-16kb-source.js",
-    "android:bundle:release": "npm run prepare:rn-16kb && cd android && gradlew.bat :app:bundleRelease",
+    "android:bundle:release": "npm run prepare:rn-16kb && cd android && gradlew.bat :app:bundleSelorgRelease",
+    "android:bundle:release:sodakku": "npm run prepare:rn-16kb && cd android && gradlew.bat :app:bundleSodakkuRelease",
     "verify:16kb": "node scripts/verify-16kb-alignment.js"
   },
   "dependencies": {
@@ -61,14 +66,5 @@
     "node-forge": "1.4.2",
     "fast-xml-parser": "5.7.0",
     "image-size": "npm:safe-image-size@3.0.0"
-  },
-  "jest": {
-    "preset": "react-native",
-    "setupFiles": [
-      "./jest.setup.js"
-    ],
-    "transformIgnorePatterns": [
-      "node_modules/(?!(jest-)?@react-native|react-native|@react-navigation|react-redux|@reduxjs/toolkit|immer|redux|redux-thunk|reselect|@react-native-community/netinfo|react-native-vision-camera)"
-    ]
   }
 }

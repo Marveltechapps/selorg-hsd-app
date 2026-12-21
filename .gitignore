@@ -12,6 +12,8 @@ node_modules/
 !android/app/debug.keystore
 keystore.properties
 !keystore.properties.example
+keystore-sodakku.properties
+!keystore-sodakku.properties.example
 local.properties
 
 # Machine-specific dev API host. The committed file stays empty.
@@ -22,3 +24,4 @@ local.properties
 .env.*
 .env.bak
 !.env.example
+!.env.sodakku.example

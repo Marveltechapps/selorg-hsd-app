@@ -5,7 +5,11 @@
     "noImplicitAny": true,
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
-    "jsx": "react-native"
+    "jsx": "react-native",
+    "baseUrl": ".",
+    "paths": {
+      "@active-brand-profile": ["./src/brand/profiles/selorg.ts"]
+    }
   },
   "include": ["src", "App.tsx", "index.js", "jest.setup.js", "__tests__"],
   "exclude": ["node_modules", "design-source", "_html_source"]
