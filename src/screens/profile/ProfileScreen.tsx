@@ -114,7 +114,7 @@ export const ProfileScreen: React.FC = () => {
         testID="profile-settings"
       />
       <SecondaryButton
-        label={`CALL SUPPORT · ${SUPPORT_PHONE}`}
+        label={SUPPORT_PHONE ? `CALL SUPPORT · ${SUPPORT_PHONE}` : 'CALL SUPPORT'}
         onPress={callSupport}
         disabled={signingOut}
         testID="profile-call-support"

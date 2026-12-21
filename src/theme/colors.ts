@@ -2,15 +2,30 @@
  * Every colour is lifted verbatim from the HSD Scanner prototype
  * (design-source/HSD Scanner.dc.html). Names are semantic; raw hexes are the
  * single source. Do not introduce colours outside this file.
+ *
+ * Brand colours (the `green*` entries, kept under their old names so every
+ * screen follows) come from the active brand profile. For Selorg they are the
+ * same values as before.
  */
+import {brand} from '../brand';
+
+const b = brand.colors;
+
 export const palette = {
   // brand green
-  green700: '#2E7D32',
-  green800: '#1B5E20',
-  green600Text: '#166534',
-  greenTint06: 'rgba(46,125,50,0.06)',
-  greenTint10: 'rgba(46,125,50,0.10)',
-  greenTint12: 'rgba(46,125,50,0.12)',
+  green700: b.primary,
+  green800: b.primaryPressed,
+  green600Text: b.primaryOnTint,
+  greenTint06: b.primaryTint06,
+  greenTint10: b.primaryTint10,
+  greenTint12: b.primaryTint12,
+
+  // brand call-to-action fill (Selorg: the same green with white text)
+  primaryFill: b.primaryFill,
+  onPrimaryFill: b.onPrimaryFill,
+  scanFrame: b.scanFrame,
+  splashBackground: b.splashBackground,
+  splashSpinner: b.splashSpinner,
 
   // accent / success
   accent: '#48BB78',
@@ -19,7 +34,7 @@ export const palette = {
   accentTint10: 'rgba(72,187,120,0.10)',
   accentTint30: 'rgba(72,187,120,0.30)',
   accentSoft: '#86EFAC',
-  accentDashed: '#A7D3A9',
+  accentDashed: b.primaryDashedBorder,
   successBg: '#ECFDF5',
 
   // ink

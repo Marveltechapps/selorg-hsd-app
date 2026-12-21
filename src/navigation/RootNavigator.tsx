@@ -15,7 +15,7 @@ export const RootNavigator: React.FC = () => {
   if (status === 'bootstrapping') {
     return (
       <View style={styles.splash}>
-        <ActivityIndicator color={palette.green700} size="large" />
+        <ActivityIndicator color={palette.splashSpinner} size="large" />
       </View>
     );
   }
@@ -38,6 +38,6 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: palette.screen,
+    backgroundColor: palette.splashBackground,
   },
 });

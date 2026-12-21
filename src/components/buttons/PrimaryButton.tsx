@@ -42,7 +42,7 @@ export const PrimaryButton: React.FC<PrimaryButtonProps> = ({
       ]}>
       <AppText
         preset="buttonLabel"
-        color={dashed ? palette.green700 : palette.white}
+        color={dashed ? palette.green700 : palette.onPrimaryFill}
         style={dashed && styles.dashedLabel}>
         {label}
       </AppText>
@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   },
   md: {height: 56},
   lg: {height: 58},
-  solid: {backgroundColor: palette.green700},
+  solid: {backgroundColor: palette.primaryFill},
   solidDisabled: {backgroundColor: palette.borderDisabled},
   dashed: {
     backgroundColor: palette.greenTint06,

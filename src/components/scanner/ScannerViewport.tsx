@@ -228,7 +228,7 @@ const styles = StyleSheet.create({
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(0,0,0,0.18)',
   },
-  corner: {position: 'absolute', borderColor: palette.green700},
+  corner: {position: 'absolute', borderColor: palette.scanFrame},
   laser: {
     position: 'absolute',
     left: '10%',

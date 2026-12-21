@@ -6,6 +6,7 @@ import {
   PROD_API_ORIGIN,
 } from './env';
 import {DEV_API_HOST as LOCAL_DEV_HOST} from './dev-host.local';
+import {brand} from '../brand';
 
 /**
  * Dev API host:
@@ -97,7 +98,7 @@ export const apiHost = {
 
 if (__DEV__) {
   // eslint-disable-next-line no-console
-  console.log('[SelorgHSD] APP_MODE:', APP_MODE, 'API base URL:', apiHost.baseUrl());
+  console.log(`[${brand.logTag}] APP_MODE:`, APP_MODE, 'API base URL:', apiHost.baseUrl());
 }
 
 /**

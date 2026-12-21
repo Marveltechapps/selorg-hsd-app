@@ -1,4 +1,5 @@
 import {Platform, ViewStyle} from 'react-native';
+import {brand} from '../brand';
 
 /**
  * button: box-shadow: 0 8px 20px -6px rgba(46,125,50,.45)
@@ -7,7 +8,7 @@ import {Platform, ViewStyle} from 'react-native';
 export const shadows: Record<'button' | 'card' | 'none', ViewStyle> = {
   button: Platform.select({
     ios: {
-      shadowColor: '#2E7D32',
+      shadowColor: brand.colors.buttonShadow,
       shadowOffset: {width: 0, height: 8},
       shadowOpacity: 0.45,
       shadowRadius: 12,

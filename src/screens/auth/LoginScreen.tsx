@@ -20,8 +20,9 @@ import {validateLoginIdentity} from '../../utils';
 import {palette} from '../../theme';
 import type {AuthStackParamList} from '../../types';
 import {openLegalPage} from '../../constants/legal';
+import {brand} from '../../brand';
 
-const logo = require('../../assets/images/selorg-logo.png');
+const logo = brand.assets.logo;
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -140,7 +141,7 @@ export const LoginScreen: React.FC<Props> = ({navigation}) => {
                 maxLength={60}
                 returnKeyType="done"
                 onSubmitEditing={onSubmit}
-                placeholder="you@selorg.in"
+                placeholder={brand.login.emailPlaceholder}
                 testID="login-email"
                 error={fieldError.email}
                 prefix={<AppText size={17}>✉</AppText>}

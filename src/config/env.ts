@@ -11,6 +11,7 @@ import {
   APP_MODE as ENV_APP_MODE,
   PROD_API_BASE_URL as ENV_PROD_API_BASE_URL,
 } from '@env';
+import {brand} from '../brand';
 
 export type AppMode = 'development' | 'production';
 
@@ -47,7 +48,19 @@ export const APP_MODE: AppMode = resolveAppMode(
 
 export const IS_PRODUCTION = APP_MODE === 'production';
 
-const PROD_ORIGIN_FALLBACK = 'https://api.selorg.com';
+// Selorg: https://api.selorg.com (unchanged). Other brands use their own host.
+const PROD_ORIGIN_FALLBACK = brand.api.prodOriginFallback;
+
+/**
+ * A non-Selorg build must never call Selorg servers, even if its env file is
+ * wrong. Exported for tests; returns the URL unchanged when it is allowed.
+ */
+export function assertBrandApiIsolation(url: string, brandId: string = brand.id): string {
+  if (brandId !== 'selorg' && /(^|[/.@])selorg\.com\b/i.test(url)) {
+    throw new Error(`${brandId} build refused a Selorg host: ${url}`);
+  }
+  return url;
+}
 const PROD_BASE_FALLBACK = `${PROD_ORIGIN_FALLBACK}/api/v1/hhd`;
 
 /**
@@ -70,8 +83,10 @@ export function ensureHhdApiBase(url: string): string {
 }
 
 /** HSD/HHD routes are mounted at /api/v1/hhd. */
-export const PROD_API_BASE_URL = ensureHhdApiBase(
-  trimUrl(ENV_PROD_API_BASE_URL) || trimUrl(ENV_API_BASE_URL) || PROD_BASE_FALLBACK,
+export const PROD_API_BASE_URL = assertBrandApiIsolation(
+  ensureHhdApiBase(
+    trimUrl(ENV_PROD_API_BASE_URL) || trimUrl(ENV_API_BASE_URL) || PROD_BASE_FALLBACK,
+  ),
 );
 
 /** Production backend origin (selorg-service behind https://api.selorg.com). */
