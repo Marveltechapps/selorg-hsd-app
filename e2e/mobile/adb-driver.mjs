@@ -75,7 +75,7 @@ export function grantRuntimePermissions() {
 const METRO_PORT = process.env.METRO_PORT || "8082";
 
 export function ensureReversePorts() {
-  for (const port of [3333, 8081, METRO_PORT]) {
+  for (const port of [process.env.APP_BRAND === "sodakku" ? 3334 : 3333, 8081, METRO_PORT]) {
     try {
       adb(["reverse", `tcp:${port}`, `tcp:${port}`]);
     } catch {

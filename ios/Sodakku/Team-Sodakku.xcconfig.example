@@ -1,0 +1,3 @@
+// Copy to Team-Sodakku.xcconfig (gitignored).
+// Sodakku Apple Developer team ID only. Never use the Selorg team.
+SODAKKU_DEVELOPMENT_TEAM =

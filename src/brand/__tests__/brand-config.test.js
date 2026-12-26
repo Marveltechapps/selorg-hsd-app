@@ -66,7 +66,9 @@ describe('env files', () => {
     const fs = require('fs');
     const path = require('path');
     const example = fs.readFileSync(path.join(__dirname, '../../../.env.sodakku.example'), 'utf8');
-    expect(envFileIssues('sodakku', example, { release: true }).join('\n')).toMatch(/placeholder/);
+    expect(envFileIssues('sodakku', example, { release: true })).toEqual([]);
+    const placeholder = example.replace(/^PROD_API_BASE_URL=.*$/m, 'PROD_API_BASE_URL=https://api.sodakku-placeholder.invalid/api/v1/hhd');
+    expect(envFileIssues('sodakku', placeholder, { release: true }).join('\n')).toMatch(/placeholder/);
     expect(envFileIssues('sodakku', 'APP_BRAND=sodakku', { release: true }).join('\n')).toMatch(/required/);
     expect(
       envFileIssues('sodakku', 'APP_BRAND=sodakku\nPROD_API_BASE_URL=http://api.example.org/api/v1/hhd', {

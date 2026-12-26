@@ -25,3 +25,4 @@ local.properties
 .env.bak
 !.env.example
 !.env.sodakku.example
+ios/Sodakku/Team-Sodakku.xcconfig

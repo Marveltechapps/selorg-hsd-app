@@ -17,10 +17,10 @@ describe('Sodakku HSD profile', () => {
     expect(JSON.stringify(rest)).not.toContain('9444183378');
   });
 
-  it('uses its own component name and placeholder (reserved .invalid) hosts', () => {
+  it('uses its own component name and the documented Sodakku hosts', () => {
     expect(sodakkuProfile.rnComponentName).toBe('SodakkuHSD');
-    expect(sodakkuProfile.api.prodOriginFallback).toMatch(/\.invalid$/);
-    expect(sodakkuProfile.web.appUrl).toMatch(/\.invalid$/);
+    expect(sodakkuProfile.api.prodOriginFallback).toBe('https://api.sodakku.com');
+    expect(sodakkuProfile.web.appUrl).toBe('https://www.sodakku.com');
     expect(sodakkuProfile.support.phone).toBe('');
     expect(sodakkuProfile.pendingApprovals.length).toBeGreaterThan(0);
   });
@@ -29,7 +29,8 @@ describe('Sodakku HSD profile', () => {
     expect(read('src/brand/profiles/sodakku.ts')).toContain('assets/brand/sodakku/hsd-logo.png');
     expect(exists('assets/brand/sodakku/hsd-logo.png')).toBe(true);
     expect(sodakkuProfile.colors.primaryFill).toBe('#F7C91E');
-    expect(sodakkuProfile.colors.onPrimaryFill).toBe('#162F4D');
+    expect(sodakkuProfile.colors.onPrimaryFill).toBe('#A12702');
+    expect(sodakkuProfile.colors.primary).toBe('#A12702');
     expect(sodakkuProfile.colors.splashBackground).toBe('#F7C91E');
   });
 });
@@ -83,7 +84,7 @@ describe('Sodakku HSD iOS', () => {
     expect(pbx.match(/PRODUCT_BUNDLE_IDENTIFIER = com\.sodakku\.hsd;/g)).toHaveLength(2);
     expect(pbx.match(/INFOPLIST_FILE = "Sodakku\/Info-Sodakku\.plist";/g)).toHaveLength(2);
     expect(pbx.match(/ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Sodakku";/g)).toHaveLength(2);
-    expect(pbx.match(/DEVELOPMENT_TEAM = "";/g)).toHaveLength(2);
+    expect(pbx.match(/DEVELOPMENT_TEAM = "\$\(SODAKKU_DEVELOPMENT_TEAM\)";/g)).toHaveLength(2);
   });
 
   it('has its own name, component and launch screen', () => {

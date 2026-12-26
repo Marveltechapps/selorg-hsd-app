@@ -746,7 +746,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Sodakku";
 				CLANG_ENABLE_MODULES = YES;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = "$(SODAKKU_DEVELOPMENT_TEAM)";
 				EXCLUDED_SOURCE_FILE_NAMES = (
 					Images.xcassets,
 					LaunchScreen.storyboard,
@@ -777,7 +777,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = "AppIcon-Sodakku";
 				CLANG_ENABLE_MODULES = YES;
-				DEVELOPMENT_TEAM = "";
+				DEVELOPMENT_TEAM = "$(SODAKKU_DEVELOPMENT_TEAM)";
 				EXCLUDED_SOURCE_FILE_NAMES = (
 					Images.xcassets,
 					LaunchScreen.storyboard,

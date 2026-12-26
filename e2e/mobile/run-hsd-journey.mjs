@@ -41,7 +41,10 @@ import { fetchHhdOtp, fetchOrderTruth } from "./fetch-otp.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "../..");
-const API_BASE = (process.env.API_BASE_URL || "http://127.0.0.1:3333").replace(/\/$/, "");
+const API_BASE = (
+  process.env.API_BASE_URL ||
+  (process.env.APP_BRAND === "sodakku" ? "http://127.0.0.1:3334" : "http://127.0.0.1:3333")
+).replace(/\/$/, "");
 const HHD = `${API_BASE}/api/v1/hhd`;
 const PRIMARY = (process.env.HSD_TEST_MOBILE || "9561057590").replace(/\D/g, "").slice(-10);
 const SECOND = (process.env.HSD_TEST_MOBILE_2 || "9562582200").replace(/\D/g, "").slice(-10);

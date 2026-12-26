@@ -12,7 +12,7 @@ built**, never at runtime.
 | JS env file | `.env` | `.env.sodakku` |
 | Android signing | `android/keystore.properties` | `android/keystore-sodakku.properties` |
 | Launch splash | none on Android (as before); iOS text launch screen | approved logo on yellow `#F7C91E` |
-| Theme | green `#2E7D32` | yellow `#F7C91E` buttons with navy `#162F4D` text; navy elsewhere |
+| Theme | green `#2E7D32` | yellow `#F7C91E` buttons with red `#A12702` text; red elsewhere |
 | Release export (`C:/hsd-out`) | `selorg-hsd-app-release.apk/.aab` (as before) | `sodakku-hsd-app-release.apk/.aab` |
 
 The HSD app has no Firebase, deep links or Maps key, so there is nothing to
