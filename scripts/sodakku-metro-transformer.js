@@ -17,6 +17,17 @@ const TARGETS = [
   }
 ];
 
+// Set only by scripts/build-sodakku-local-apks.mjs. An installed APK has no Metro
+// host to learn this PC's Wi-Fi address from. Normal Metro runs leave it unset.
+const LOCAL_APK_HOST = String(process.env.SODAKKU_LOCAL_APK_HOST || '').trim();
+if (LOCAL_APK_HOST) {
+  TARGETS.push({
+    file: 'src/config/dev-host.local.ts',
+    from: "export const DEV_API_HOST = '';",
+    to: `export const DEV_API_HOST = ${JSON.stringify(LOCAL_APK_HOST)};`,
+  });
+}
+
 function normalize(p) {
   return path.relative(root, p).split(path.sep).join('/');
 }
@@ -31,6 +42,6 @@ module.exports = {
     return upstream.transform(params);
   },
   getCacheKey() {
-    return `${upstream.getCacheKey()}:sodakku-dev-api-3334`;
+    return `${upstream.getCacheKey()}:sodakku-dev-api-3334:${LOCAL_APK_HOST}`;
   },
 };

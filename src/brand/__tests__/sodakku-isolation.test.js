@@ -21,7 +21,7 @@ describe('Sodakku HSD profile', () => {
     expect(sodakkuProfile.rnComponentName).toBe('SodakkuHSD');
     expect(sodakkuProfile.api.prodOriginFallback).toBe('https://api.sodakku.com');
     expect(sodakkuProfile.web.appUrl).toBe('https://www.sodakku.com');
-    expect(sodakkuProfile.support.phone).toBe('');
+    expect(sodakkuProfile.support.phone).toBe('+919498050649');
     expect(sodakkuProfile.pendingApprovals.length).toBeGreaterThan(0);
   });
 

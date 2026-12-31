@@ -18,8 +18,7 @@ export const sodakkuProfile: BrandProfile = {
   appName: 'Sodakku Scanner',
   logTag: 'SodakkuHSD',
   support: {
-    // Empty: the app has no helpline to dial until one is approved.
-    phone: '',
+    phone: '+919498050649',
   },
   web: {
     appUrl: 'https://www.sodakku.com',
@@ -50,8 +49,7 @@ export const sodakkuProfile: BrandProfile = {
     logo: require('../../../assets/brand/sodakku/hsd-logo.png'),
   },
   pendingApprovals: [
-    'support.phone (HSD operator helpline)',
-    'api.sodakku.com DNS record and sodakku.com ownership confirmation',
+    'trusted HTTPS on api.sodakku.com and sodakku.com hosting',
     'appName "Sodakku Scanner" (same pattern as the existing app name)',
     'Android upload keystore (android/keystore-sodakku.properties)',
     'Apple team and version numbers',
